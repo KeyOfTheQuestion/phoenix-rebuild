@@ -509,3 +509,13 @@ For an earlier record, run `python3 -m phoenix verify --candidate
 docs/evidence/RUN_ID/server.py` with the current harness and disclose the change.
 Run `python3 -m phoenix audit` to validate the published ledger and artifact
 consistency. Never manually change a failure into a pass.
+
+## Interrupted maintenance observation · 2026-11-30
+
+The November 28 heartbeat was resumed on November 30. Its one bounded rebuild
+invocation was interrupted before any new published report was recoverable.
+The startup log is retained in a [separate maintenance observation](maintenance/2026-11-30-interrupted-rebuild/observation.json);
+it is not an acceptance failure or success and adds no AI ledger row. No second
+model cycle was started to replace the missing outcome. Generation usage, model
+identity, cost and acceptance verdict remain unknown. The delivery compatibility
+checks reuse the existing November 27 AI inbox and explicitly identify it.

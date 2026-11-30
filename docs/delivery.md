@@ -328,7 +328,10 @@ column layout and journal version are preserved. Repeated or concurrent
 requests do not rebuild an existing canonical index.
 
 A same-name index must be the nonunique, nonpartial binary-collation index
-on `started_at DESC, id DESC` for `delivery_attempts`. Unexpected definitions
+on `started_at DESC, id DESC` for `delivery_attempts`. Equivalent ASCII casing
+of the index name is accepted in both normal and preview modes without renaming
+or rebuilding the existing index. The result retains the canonical command name.
+Unexpected definitions
 or same-name objects on other tables are refused without replacement.
 Unrelated files and unsupported/WAL journals retain the existing refusal
 rules. This operation is optional; ordinary history reads and delivery writes

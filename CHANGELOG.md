@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-30 · Compatible history index names
+
+- Normal and preview journal maintenance accept an existing structurally canonical index with equivalent ASCII name casing, preserving its name and bytes. Conflicting definitions remain refused. [Verification record](docs/maintenance/2026-11-30-index-name-case.md).
+
 ## 2026-11-27 · Readonly preview of journal indexing
 
 - `delivery-journal-index --dry-run` inspects the existing journal in a read-only transaction and reports creation intent without writing. Schema-name checks preserve same-name triggers while refusing actual table/view/index conflicts. [Verification record](docs/maintenance/2026-11-27-index-preview.md).

@@ -106,7 +106,7 @@ def index_delivery_history(path, *, dry_run=False):
         raise JournalError("Index dry_run must be a boolean")
     with database(path, readonly=dry_run) as connection, connection:
         connection.execute("BEGIN" if dry_run else "BEGIN IMMEDIATE")
-        existing = connection.execute("SELECT type FROM sqlite_master WHERE type IN ('index', 'table', 'view') AND name = ? COLLATE NOCASE",
+        existing = connection.execute("SELECT type, name FROM sqlite_master WHERE type IN ('index', 'table', 'view') AND name = ? COLLATE NOCASE",
                                       (HISTORY_INDEX,)).fetchone()
         if existing is not None and existing["type"] != "index":
             raise JournalError("Unexpected history index definition; existing objects were not replaced")
@@ -116,7 +116,7 @@ def index_delivery_history(path, *, dry_run=False):
                 return {"index": HISTORY_INDEX, "created": False, "dry_run": True, "would_create": True}
             connection.execute(HISTORY_INDEX_SQL)
         metadata = next((row for row in connection.execute("PRAGMA index_list(delivery_attempts)")
-                         if row["name"] == HISTORY_INDEX), None)
+                         if row["name"] == (HISTORY_INDEX if created else existing["name"])), None)
         keys = [(row["name"], row["desc"], row["coll"])
                 for row in connection.execute("PRAGMA index_xinfo(delivery_attempts_history)") if row["key"]]
         if metadata is None or metadata["unique"] or metadata["partial"] \

@@ -1,0 +1,16 @@
+{
+  "acceptance_verdict": null,
+  "candidate_recovered": false,
+  "configured_attempt_limit": 2,
+  "configured_timeout_seconds": 300,
+  "heartbeat_trigger": "2026-11-28T02:30:04.191Z",
+  "invocation": "python3 -m phoenix rebuild --contract 002 --attempts 2 --timeout 300 --predecessor docs/evidence/20261103T023452Z-4ec8a9/server.py",
+  "kind": "interrupted-maintenance-observation",
+  "model": null,
+  "new_ai_ledger_rows": 0,
+  "note": "Session interrupted before a new published report was recovered; no replacement model cycle. No acceptance outcome inferred.",
+  "recovered_on": "2026-11-30",
+  "status": "interrupted",
+  "usage": null,
+  "usd_cost": null
+}

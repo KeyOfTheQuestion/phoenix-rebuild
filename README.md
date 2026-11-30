@@ -239,6 +239,9 @@ refuses a conflicting definition. This write operation can wait for a database
 lock; history queries still perform no automatic upgrade.
 [Index an existing journal](docs/delivery.md#index-an-existing-delivery-journal).
 
+Equivalent ASCII casing of the existing index name is accepted without renaming it;
+its complete structure is still checked. [Compatibility regression](docs/maintenance/2026-11-30-index-name-case.md).
+
 Add `--dry-run` to inspect index readiness in a read-only transaction. The
 result always reports `created: false` and uses `would_create` to describe
 the current journal. A later real upgrade rechecks the state before writing.

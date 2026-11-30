@@ -692,3 +692,40 @@ class HistoryPageTests(unittest.TestCase):
         self.assertEqual(invalid.stdout, "")
         self.assertNotIn("synthetic-private", invalid.stderr)
         self.assertEqual(self.path.read_bytes(), before)
+
+    def test_H36_existing_index_name_is_ascii_case_insensitive(self):
+        self.seed(5, tied=True)
+        expected = journal.delivery_history_page(self.path, 2)
+        for name in ("DELIVERY_ATTEMPTS_HISTORY", "Delivery_Attempts_History"):
+            with self.subTest(name=name):
+                with journal.database(self.path) as connection, connection:
+                    connection.execute("DROP INDEX delivery_attempts_history")
+                    connection.execute('CREATE INDEX "' + name + '" ON delivery_attempts (started_at DESC, id DESC)')
+                before = self.path.read_bytes()
+                entries = sorted(p.name for p in self.path.parent.iterdir())
+                for preview in (True, False):
+                    report = journal.index_delivery_history(self.path, dry_run=preview)
+                    self.assertFalse(report["created"])
+                    if preview:
+                        self.assertFalse(report["would_create"])
+                    self.assertEqual(self.path.read_bytes(), before)
+                    self.assertEqual(sorted(p.name for p in self.path.parent.iterdir()), entries)
+                self.assertEqual(journal.delivery_history_page(self.path, 2), expected)
+                with journal.database(self.path, readonly=True) as connection:
+                    self.assertEqual(connection.execute("PRAGMA index_list(delivery_attempts)").fetchone()["name"], name)
+                for flags in ([], ["--dry-run"]):
+                    result = subprocess.run([sys.executable, "-m", "phoenix", "delivery-journal-index",
+                                             "--journal", str(self.path), *flags],
+                                            cwd=Path(__file__).resolve().parents[1], capture_output=True,
+                                            text=True, timeout=10)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertFalse(json.loads(result.stdout)["created"])
+                    self.assertEqual(self.path.read_bytes(), before)
+                with journal.database(self.path) as connection, connection:
+                    connection.execute("DROP INDEX delivery_attempts_history")
+                    connection.execute('CREATE INDEX "' + name + '" ON delivery_attempts (id DESC)')
+                invalid = self.path.read_bytes()
+                for preview in (True, False):
+                    with self.assertRaisesRegex(journal.JournalError, "index definition"):
+                        journal.index_delivery_history(self.path, dry_run=preview)
+                    self.assertEqual(self.path.read_bytes(), invalid)

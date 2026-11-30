@@ -187,6 +187,9 @@ ID、指纹和过滤后的回执，不保存令牌、URL 或正文。目前是�
 这是可能等待数据库写锁的维护操作，历史查询仍不会自动升级。
 [为已有日志建索引](docs/delivery.md#index-an-existing-delivery-journal)。
 
+已有索引名称的 ASCII 大小写差异不会被误判为冲突，也不会重命名索引；仍严格检查完整定义。
+[兼容性回归记录](docs/maintenance/2026-11-30-index-name-case.md)。
+
 增加 `--dry-run` 可在只读事务中预览是否需要建索引。结果始终为 `created: false`，
 用 `would_create` 表示当前状态；真正升级时会重新检查，预览不会预留写入条件。
 
