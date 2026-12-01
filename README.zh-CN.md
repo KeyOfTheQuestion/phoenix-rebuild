@@ -49,6 +49,11 @@ python3 -m phoenix replay <记录编号> --container --timeout 90
 
 复验会先核对公开记录、文件清单和文件指纹，再用校验过的源码临时副本运行候选实现、验收器和上一实现（若有）。证据不一致或生成失败的记录会在加载归档代码前被拒绝，退出码为 2。复验不修改证据目录，也不调用模型。详见[复验完整性修复与验证记录](docs/maintenance/2026-10-21-replay-integrity.md)。
 
+生成代码通过语法检查后，会在验收开始前将候选及冻结验证输入保存到本地、被 Git 忽略的
+`.phoenix/rebuild-checkpoints/`。中断或未发布的检查点没有验收结论，不计入 AI 记录，
+也不会自动执行；正常发布成功后仅清理本次检查点。
+[检查方法与限制](docs/setup.md#local-candidate-checkpoints)。
+
 ## 可选的容器验收
 
 使用支持 Linux cgroup v2 的 Docker 引擎时，执行 `python3 -m phoenix container-verify`，可在一次性容器中运行同一套 HTTP 验收。外部网络关闭，根文件系统和输入只读，不透传主机凭据，并限制 CPU、内存与进程数。验收报告必须通过实际边界探测；镜像使用固定摘要，运行环境不可用时会报错，不自动退回主机执行。

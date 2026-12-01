@@ -1,0 +1,11 @@
+test_interrupted_verification_keeps_frozen_checkpoint_without_a_verdict_or_retry (test_retention_rebuild.RetentionRebuildTests) ... ok
+test_publication_error_retains_checkpoint_and_does_not_retry_model (test_retention_rebuild.RetentionRebuildTests) ... ok
+test_normal_publication_removes_only_its_own_checkpoint (test_retention_rebuild.RetentionRebuildTests) ... ok
+test_checkpoint_failure_stops_before_acceptance_and_does_not_retry (test_retention_rebuild.RetentionRebuildTests) ... ok
+test_contract_001_interruption_keeps_its_exact_verifier_and_inputs (test_retention_rebuild.RetentionRebuildTests) ... ok
+test_abrupt_process_exit_keeps_a_complete_unverified_checkpoint (test_retention_rebuild.RetentionRebuildTests) ... ok
+
+----------------------------------------------------------------------
+Ran 187 tests in 73.806s
+
+OK

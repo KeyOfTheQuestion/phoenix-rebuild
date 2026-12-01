@@ -43,6 +43,12 @@ python3 -m phoenix rebuild --container --verification-timeout 90
 
 The adapter makes actual model calls using your CLI authentication and usage allowance. It starts with a clean CLI configuration, preserves authentication, stages **no reference source or verifier**, and requests a structured, complete Python program. Each candidate gets a new directory; retries receive only failure summaries, not the previous source. Supply `--model <available-model>` to select a model or `--use-user-config` to opt into your personal CLI configuration.
 
+Validated generated candidates and their frozen verification inputs are checkpointed locally
+under ignored `.phoenix/rebuild-checkpoints/` before acceptance. Interrupted or unpublished
+checkpoints have no verdict; they are not AI ledger rows and are never automatically run.
+Only a successful publication removes its own checkpoint.
+[Inspection and limits](docs/setup.md#local-candidate-checkpoints).
+
 Generation never deletes repository code. Only disposable temporary directories are discarded. Evidence is saved under `docs/evidence/` before cleanup. Rebuild and replay without `--container` run candidates as local child processes with a minimal environment; this is **not an adversarial-code sandbox**. See [execution boundaries](docs/setup.md) before evaluating code you do not trust.
 
 ## Inspect the proof

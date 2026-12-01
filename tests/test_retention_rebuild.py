@@ -20,6 +20,7 @@ from phoenix.records import ROOT
 
 class RetentionRebuildTests(unittest.TestCase):
     def setUp(self):
+        self.real_subprocess_run = subprocess.run
         self.temporary = tempfile.TemporaryDirectory(prefix="phoenix-v2-generator-test-")
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
@@ -264,6 +265,103 @@ class RetentionRebuildTests(unittest.TestCase):
             self.assertEqual(cli.main(), 1)
         self.assertEqual(call.call_args.kwargs["contract_id"], "002")
         self.assertIsNone(call.call_args.args[2])
+
+    def test_interrupted_verification_keeps_frozen_checkpoint_without_a_verdict_or_retry(self):
+        self.mutate = True
+        with patch("phoenix.retention_archive.replay_frozen_retention", side_effect=KeyboardInterrupt):
+            with self.assertRaises(KeyboardInterrupt):
+                self.rebuild(attempts=2)
+        checkpoints = list((self.root / ".phoenix/rebuild-checkpoints").iterdir())
+        self.assertEqual(len(checkpoints), 1)
+        checkpoint = checkpoints[0]
+        self.assertEqual((checkpoint / "server.py").read_text(), self.code)
+        self.assertEqual((checkpoint / "predecessor.py").read_bytes(), self.previous)
+        self.assertEqual((checkpoint / "contract.md").read_bytes(), self.contract)
+        for name, value in self.before.items():
+            self.assertEqual((checkpoint / ("baseline.py" if name == "verify.py" else name)).read_bytes(), value)
+        self.assertEqual((checkpoint / "prompt.md").read_text(), self.prompts[0])
+        metadata = json.loads((checkpoint / "checkpoint.json").read_text())
+        self.assertEqual(metadata["kind"], "unverified-rebuild-checkpoint")
+        self.assertIsNone(metadata["acceptance_verdict"])
+        self.assertEqual(metadata["contract_id"], "002")
+        self.assertEqual(metadata["provenance"]["version"], "synthetic-v2-fixture (no model call)")
+        manifest = json.loads((checkpoint / "manifest.json").read_text())
+        self.assertEqual(set(manifest), {p.name for p in checkpoint.iterdir()} - {"manifest.json"})
+        for name, digest in manifest.items():
+            self.assertEqual(hashlib.sha256((checkpoint / name).read_bytes()).hexdigest(), digest)
+        self.assertFalse((self.root / "docs/runs.json").exists())
+        self.assertEqual(len(self.prompts), 1)
+
+    def test_publication_error_retains_checkpoint_and_does_not_retry_model(self):
+        with patch("phoenix.retention_archive.replay_frozen_retention", return_value={"status": "passed"}), \
+                patch.object(adapter, "publish", side_effect=OSError("synthetic publication failure")):
+            with self.assertRaises(OSError):
+                self.rebuild(attempts=2)
+        self.assertEqual(len(list((self.root / ".phoenix/rebuild-checkpoints").iterdir())), 1)
+        self.assertEqual(len(self.prompts), 1)
+        self.assertFalse((self.root / "docs/runs.json").exists())
+
+
+    def test_normal_publication_removes_only_its_own_checkpoint(self):
+        parent = self.root / ".phoenix/rebuild-checkpoints"
+        older = parent / "older-unverified"
+        older.mkdir(parents=True)
+        (older / "server.py").write_bytes(b"synthetic older candidate")
+        report, = self.rebuild(attempts=1)
+        self.assertEqual(report["status"], "passed")
+        self.assertEqual(list(parent.iterdir()), [older])
+        self.assertEqual((older / "server.py").read_bytes(), b"synthetic older candidate")
+
+    def test_checkpoint_failure_stops_before_acceptance_and_does_not_retry(self):
+        with patch.object(adapter, "checkpoint_candidate", side_effect=OSError("synthetic storage fault")), \
+                patch("phoenix.retention_archive.replay_frozen_retention") as evaluate:
+            with self.assertRaises(OSError):
+                self.rebuild(attempts=2)
+        evaluate.assert_not_called()
+        self.assertEqual(len(self.prompts), 1)
+        self.assertFalse((self.root / "docs/runs.json").exists())
+
+    def test_contract_001_interruption_keeps_its_exact_verifier_and_inputs(self):
+        self.contract = (ROOT / "specs/webhook-inbox.md").read_bytes()
+        (self.root / "specs/webhook-inbox.md").write_bytes(self.contract)
+        verifier = b"def evaluate(*args, **kwargs):\n    raise KeyboardInterrupt\n"
+        (self.root / "phoenix/verify.py").write_bytes(verifier)
+        with contextlib.redirect_stdout(io.StringIO()), self.assertRaises(KeyboardInterrupt):
+            adapter.rebuild(predecessor=self.predecessor, contract_id="001")
+        checkpoint, = (self.root / ".phoenix/rebuild-checkpoints").iterdir()
+        self.assertEqual((checkpoint / "verifier.py").read_bytes(), verifier)
+        self.assertEqual((checkpoint / "server.py").read_text(), self.code)
+        self.assertEqual((checkpoint / "predecessor.py").read_bytes(), self.previous)
+        self.assertEqual((checkpoint / "contract.md").read_bytes(), self.contract)
+        self.assertEqual(json.loads((checkpoint / "checkpoint.json").read_text())["contract_id"], "001")
+        self.assertEqual(len(self.prompts), 1)
+
+    def test_abrupt_process_exit_keeps_a_complete_unverified_checkpoint(self):
+        program = """
+import os, sys
+from unittest.mock import patch
+sys.path.insert(0, 'tests')
+from test_retention_rebuild import RetentionRebuildTests
+fixture = RetentionRebuildTests()
+fixture.setUp()
+os.write(1, str(fixture.root).encode('utf-8'))
+with patch('phoenix.retention_archive.replay_frozen_retention', side_effect=lambda *_: os._exit(23)):
+    fixture.rebuild(attempts=2)
+"""
+        result = self.real_subprocess_run([sys.executable, "-c", program], cwd=ROOT,
+                                          capture_output=True, text=True, timeout=15)
+        self.assertEqual(result.returncode, 23, result.stderr)
+        child_root = Path(result.stdout)
+        self.addCleanup(shutil.rmtree, child_root)
+        checkpoint, = (child_root / ".phoenix/rebuild-checkpoints").iterdir()
+        manifest = json.loads((checkpoint / "manifest.json").read_text())
+        self.assertEqual(set(manifest), {p.name for p in checkpoint.iterdir()} - {"manifest.json"})
+        for name, digest in manifest.items():
+            self.assertEqual(hashlib.sha256((checkpoint / name).read_bytes()).hexdigest(), digest)
+        self.assertEqual((checkpoint / "server.py").read_text(), self.code)
+        self.assertIsNone(json.loads((checkpoint / "checkpoint.json").read_text())["acceptance_verdict"])
+        self.assertFalse((child_root / "docs/runs.json").exists())
+
 
 
 if __name__ == "__main__":

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-01 · Retain generated candidates before acceptance
+
+- Rebuilds save a private local checkpoint with the generated candidate and frozen verifier inputs before evaluation. Interrupted or unpublished checkpoints retain an unknown verdict; successful publication clears only its own copy. [Verification record](docs/maintenance/2026-12-01-rebuild-checkpoint.md).
+
 ## 2026-11-30 · Compatible history index names
 
 - Normal and preview journal maintenance accept an existing structurally canonical index with equivalent ASCII name casing, preserving its name and bytes. Conflicting definitions remain refused. [Verification record](docs/maintenance/2026-11-30-index-name-case.md).
