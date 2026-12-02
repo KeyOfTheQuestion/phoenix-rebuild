@@ -85,6 +85,17 @@ def rebuild(attempts=2, timeout=300, model=None, use_user_config=False, predeces
                                verifier_source=verifier_source, contract_source=frozen_sources["contract.md"],
                                extra_artifacts={name: frozen_sources[name] for name in
                                                 ("baseline.py", "retention.py", "records.py", "audit.py")})
+        if candidate_source is not None:
+            # Validated v1 attempts must publish the same bytes captured before
+            # acceptance, even if the evaluator changes or removes staged files.
+            with tempfile.TemporaryDirectory(prefix="phoenix-v1-evidence-") as temporary:
+                directory = Path(temporary)
+                current = directory / "server.py"
+                current.write_bytes(candidate_source)
+                previous = directory / "predecessor.py"
+                previous.write_bytes(predecessor_source)
+                return publish(report, current, prompt, provenance, predecessor=previous,
+                               verifier_source=verifier_source, contract_source=specification.encode("utf-8"))
         return publish(report, candidate, prompt, provenance, predecessor=predecessor,
                        verifier_source=verifier_source, contract_source=specification.encode("utf-8"))
     feedback = ""

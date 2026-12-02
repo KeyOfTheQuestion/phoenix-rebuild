@@ -313,7 +313,11 @@ A process exit after that write leaves the checkpoint available for manual
 inspection. A successful public `publish` return removes only that attempt's
 checkpoint; an interrupted evaluator or failed publication leaves it in place.
 If cleanup fails, the command warns and the published report remains authoritative.
-An older checkpoint is never deleted by a later attempt. Checkpoint creation
+An older checkpoint is never deleted by a later attempt. For validated
+contract-001 attempts, publication stages captured candidate/predecessor bytes
+in fresh temporary files instead of reopening their mutable acceptance paths.
+This also applies when container verification returns a runtime error. Generation
+failures before a valid candidate retain their existing publication behavior. Checkpoint creation
 failure stops before acceptance and does not trigger another model call.
 
 Inspect filenames, manifest hashes and metadata before deciding how to handle a

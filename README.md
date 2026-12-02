@@ -46,7 +46,9 @@ The adapter makes actual model calls using your CLI authentication and usage all
 Validated generated candidates and their frozen verification inputs are checkpointed locally
 under ignored `.phoenix/rebuild-checkpoints/` before acceptance. Interrupted or unpublished
 checkpoints have no verdict; they are not AI ledger rows and are never automatically run.
-Only a successful publication removes its own checkpoint.
+Only a successful publication removes its own checkpoint. Validated contract-001 attempts
+also publish candidate/predecessor bytes captured before acceptance, so later temporary-file
+changes cannot replace the archived inputs.
 [Inspection and limits](docs/setup.md#local-candidate-checkpoints).
 
 Generation never deletes repository code. Only disposable temporary directories are discarded. Evidence is saved under `docs/evidence/` before cleanup. Rebuild and replay without `--container` run candidates as local child processes with a minimal environment; this is **not an adversarial-code sandbox**. See [execution boundaries](docs/setup.md) before evaluating code you do not trust.

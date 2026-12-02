@@ -531,3 +531,19 @@ without automatic replay, model retry or ledger insertion. Generation before
 a valid candidate and power-loss durability remain outside this change.
 [Inspection rules](setup.md#local-candidate-checkpoints),
 [verification record](maintenance/2026-12-01-rebuild-checkpoint.md).
+
+## Contract-001 publication snapshots · 2026-12-02
+
+Validated contract-001 attempts now publish the candidate and predecessor bytes
+captured before acceptance, using fresh temporary publication copies. Previously
+this branch reopened mutable acceptance paths even though the adapter had already
+captured their bytes. A later replacement could archive different code, and a
+later deletion could stop publication. Both local results and Docker runtime
+errors now retain those captured inputs. Contract 002 already used this approach.
+
+Synthetic controls run real local HTTP acceptance before replacing or removing
+its input paths, and separately inject removal after a synthetic container result
+or runtime error. They check archived bytes, report hashes and the independent
+bundle audit. No model is called by these controls. They address publication
+consistency, not hostile-process isolation or atomic multi-file publication.
+[Verification record](maintenance/2026-12-02-v1-publication-snapshots.md).

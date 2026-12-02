@@ -364,5 +364,32 @@ with patch('phoenix.retention_archive.replay_frozen_retention', side_effect=lamb
 
 
 
+    def test_contract_001_publication_uses_captured_bytes_after_evaluation_changes_paths(self):
+        self.contract = (ROOT / "specs/webhook-inbox.md").read_bytes()
+        (self.root / "specs/webhook-inbox.md").write_bytes(self.contract)
+        self.code = self.previous.decode("utf-8")
+        original = (ROOT / "phoenix/verify.py").read_bytes()
+        for action in ("replace", "remove"):
+            with self.subTest(action=action):
+                mutation = ("Path(candidate).write_bytes(b'# synthetic changed candidate\\n'); "
+                            "Path(predecessor).write_bytes(b'# synthetic changed predecessor\\n')")
+                if action == "remove":
+                    mutation = "Path(candidate).unlink(); Path(predecessor).unlink()"
+                wrapper = ("\n_original_evaluate = evaluate\ndef evaluate(candidate, kind='ai-rebuild', predecessor=None):\n"
+                           "    report = _original_evaluate(candidate, kind=kind, predecessor=predecessor)\n"
+                           "    " + mutation + "\n    return report\n").encode("utf-8")
+                (self.root / "phoenix/verify.py").write_bytes(original + wrapper)
+                with contextlib.redirect_stdout(io.StringIO()):
+                    report, = adapter.rebuild(attempts=1, predecessor=self.predecessor, contract_id="001")
+                self.assertEqual((report["status"], report["passed"], report["total"]), ("passed", 19, 19))
+                checked, artifacts = verified_run(self.root / "docs", report["id"])
+                self.assertEqual(artifacts["server.py"], self.code.encode("utf-8"))
+                self.assertEqual(artifacts["predecessor.py"], self.previous)
+                self.assertEqual(artifacts["verifier.py"], original + wrapper)
+                self.assertEqual(report["candidate_sha256"], hashlib.sha256(self.code.encode()).hexdigest())
+                self.assertEqual(audit(self.root / "docs"), [])
+                self.assertFalse(list((self.root / ".phoenix/rebuild-checkpoints").iterdir()))
+
+
 if __name__ == "__main__":
     unittest.main()

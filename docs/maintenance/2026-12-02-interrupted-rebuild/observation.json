@@ -1,0 +1,17 @@
+{
+  "acceptance_verdict": null,
+  "candidate_recovered": false,
+  "configured_attempt_limit": 2,
+  "configured_timeout_seconds": 300,
+  "cost_usd": null,
+  "heartbeat_trigger": "2026-12-02T02:34:14.795Z",
+  "invocation": "python3 -m phoenix rebuild --contract 002 --attempts 2 --timeout 300 --predecessor docs/evidence/20261103T023452Z-4ec8a9/server.py",
+  "kind": "interrupted-maintenance-observation",
+  "model": null,
+  "new_ai_ledger_rows": 0,
+  "note": "Session interrupted after first-attempt startup; process no longer present, no new published report or candidate checkpoint recovered. No replacement model cycle; no acceptance outcome inferred.",
+  "observed_on": "2026-12-02",
+  "schema_version": 1,
+  "status": "interrupted",
+  "usage": null
+}

@@ -52,6 +52,7 @@ python3 -m phoenix replay <记录编号> --container --timeout 90
 生成代码通过语法检查后，会在验收开始前将候选及冻结验证输入保存到本地、被 Git 忽略的
 `.phoenix/rebuild-checkpoints/`。中断或未发布的检查点没有验收结论，不计入 AI 记录，
 也不会自动执行；正常发布成功后仅清理本次检查点。
+契约 001 的有效候选也从验收前捕获的候选与前身字节发布，后续临时文件变动不会替换归档输入。
 [检查方法与限制](docs/setup.md#local-candidate-checkpoints)。
 
 ## 可选的容器验收

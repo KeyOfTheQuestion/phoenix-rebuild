@@ -184,5 +184,28 @@ class ContainerRebuildTests(unittest.TestCase):
         self.assertTrue(any("must not claim an acceptance verdict" in error for error in audit(self.root / "docs")))
 
 
+    def test_v1_container_publication_preserves_bytes_when_runtime_removes_workspace_inputs(self):
+        def removing_runtime(*args, **kwargs):
+            report = self.container_result(*args, **kwargs)
+            command = self.generator_calls[-1]
+            workspace = Path(command[command.index("--cd") + 1])
+            (workspace / "server.py").unlink()
+            (workspace / "predecessor.py").unlink()
+            if runtime_error:
+                raise ContainerError("synthetic runtime failure after input removal")
+            return report
+
+        for runtime_error in (False, True):
+            with self.subTest(runtime_error=runtime_error):
+                self.runner.side_effect = removing_runtime
+                report, = self.rebuild(attempts=1)
+                self.assertEqual(report["status"], "verification-error" if runtime_error else "passed")
+                directory = self.root / "docs/evidence" / report["id"]
+                self.assertEqual((directory / "server.py").read_bytes(), self.code.encode())
+                self.assertEqual((directory / "predecessor.py").read_bytes(), self.previous)
+                self.assertEqual(report["candidate_sha256"], hashlib.sha256(self.code.encode()).hexdigest())
+                self.assertEqual(audit(self.root / "docs"), [])
+
+
 if __name__ == "__main__":
     unittest.main()

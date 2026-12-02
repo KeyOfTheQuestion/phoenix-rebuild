@@ -1,0 +1,7 @@
+test_contract_001_publication_uses_captured_bytes_after_evaluation_changes_paths (test_retention_rebuild.RetentionRebuildTests) ... ok
+test_v1_container_publication_preserves_bytes_when_runtime_removes_workspace_inputs (test_rebuild_container.ContainerRebuildTests) ... ok
+
+----------------------------------------------------------------------
+Ran 189 tests in 85.576s
+
+OK
