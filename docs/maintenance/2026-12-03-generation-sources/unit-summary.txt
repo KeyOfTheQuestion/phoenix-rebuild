@@ -1,0 +1,10 @@
+test_generation_interruption_retains_complete_inputs_without_candidate_or_verdict (test_retention_rebuild.RetentionRebuildTests) ... ok
+test_generation_checkpoint_storage_error_prevents_model_use (test_retention_rebuild.RetentionRebuildTests) ... ok
+test_generation_publication_cleanup_preserves_older_intents (test_retention_rebuild.RetentionRebuildTests) ... ok
+test_abrupt_generation_exit_preserves_its_input_checkpoint (test_retention_rebuild.RetentionRebuildTests) ... ok
+test_v1_generation_inputs_are_retained_in_local_and_requested_container_modes (test_retention_rebuild.RetentionRebuildTests) ... ok
+
+----------------------------------------------------------------------
+Ran 194 tests in 84.641s
+
+OK

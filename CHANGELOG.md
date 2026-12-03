@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-03 · Save invocation inputs before model use
+
+- Rebuilds now retain an input-only checkpoint before each model call. Interrupted or unpublished invocations keep their frozen inputs with an unknown verdict; successful publication removes only its own snapshot. [Verification record](docs/maintenance/2026-12-03-generation-inputs.md).
+
 ## 2026-12-02 · Publish captured contract-001 inputs
 
 - Validated v1 rebuilds publish captured candidate/predecessor bytes through fresh temporary copies, preserving the inputs if acceptance paths are later replaced or removed. Applies to local and container outcomes, including runtime errors. [Verification record](docs/maintenance/2026-12-02-v1-publication-snapshots.md).

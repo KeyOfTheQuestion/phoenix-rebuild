@@ -547,3 +547,16 @@ or runtime error. They check archived bytes, report hashes and the independent
 bundle audit. No model is called by these controls. They address publication
 consistency, not hostile-process isolation or atomic multi-file publication.
 [Verification record](maintenance/2026-12-02-v1-publication-snapshots.md).
+
+## Pre-generation input capture · 2026-12-03
+
+Before each actual model invocation, the adapter now retains its exact prompt,
+frozen contract/verifier package and predecessor in an input-only local checkpoint.
+It has no candidate or acceptance verdict, stays outside the generation directory
+and public ledger, and records initial usage as unknown. Process interruption
+therefore need not discard all captured inputs while generated output is absent.
+Successful attempt publication retires only that invocation's input copy; a
+failed publication leaves it for manual inspection. No automatic recovery or
+additional model attempt is introduced. Existing validated-candidate checkpoints
+remain a separate stage. [Format and limits](setup.md#pre-generation-input-checkpoints),
+[observations](maintenance/2026-12-03-generation-inputs.md).

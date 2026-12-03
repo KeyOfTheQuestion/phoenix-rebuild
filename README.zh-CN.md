@@ -49,6 +49,10 @@ python3 -m phoenix replay <记录编号> --container --timeout 90
 
 复验会先核对公开记录、文件清单和文件指纹，再用校验过的源码临时副本运行候选实现、验收器和上一实现（若有）。证据不一致或生成失败的记录会在加载归档代码前被拒绝，退出码为 2。复验不修改证据目录，也不调用模型。详见[复验完整性修复与验证记录](docs/maintenance/2026-10-21-replay-integrity.md)。
 
+每次调用模型前，准确提示词与冻结输入会先保存到本地、被 Git 忽略的
+`.phoenix/generation-checkpoints/`；此时没有候选代码和验收结论。中断后保留供人工检查，
+正常发布后仅清理本次副本。[生成输入检查点](docs/setup.md#pre-generation-input-checkpoints)。
+
 生成代码通过语法检查后，会在验收开始前将候选及冻结验证输入保存到本地、被 Git 忽略的
 `.phoenix/rebuild-checkpoints/`。中断或未发布的检查点没有验收结论，不计入 AI 记录，
 也不会自动执行；正常发布成功后仅清理本次检查点。

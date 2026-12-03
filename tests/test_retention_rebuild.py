@@ -298,6 +298,7 @@ class RetentionRebuildTests(unittest.TestCase):
             with self.assertRaises(OSError):
                 self.rebuild(attempts=2)
         self.assertEqual(len(list((self.root / ".phoenix/rebuild-checkpoints").iterdir())), 1)
+        self.assertEqual(len(list((self.root / ".phoenix/generation-checkpoints").iterdir())), 1)
         self.assertEqual(len(self.prompts), 1)
         self.assertFalse((self.root / "docs/runs.json").exists())
 
@@ -389,6 +390,97 @@ with patch('phoenix.retention_archive.replay_frozen_retention', side_effect=lamb
                 self.assertEqual(report["candidate_sha256"], hashlib.sha256(self.code.encode()).hexdigest())
                 self.assertEqual(audit(self.root / "docs"), [])
                 self.assertFalse(list((self.root / ".phoenix/rebuild-checkpoints").iterdir()))
+
+
+    def test_generation_interruption_retains_complete_inputs_without_candidate_or_verdict(self):
+        self.failure = KeyboardInterrupt()
+        with self.assertRaises(KeyboardInterrupt):
+            self.rebuild(attempts=2)
+        checkpoint, = (self.root / ".phoenix/generation-checkpoints").iterdir()
+        self.assertFalse((checkpoint / "server.py").exists())
+        self.assertEqual((checkpoint / "contract.md").read_bytes(), self.contract)
+        self.assertEqual((checkpoint / "predecessor.py").read_bytes(), self.previous)
+        self.assertEqual((checkpoint / "prompt.md").read_text(), self.prompts[0])
+        for name, source in self.before.items():
+            self.assertEqual((checkpoint / ("baseline.py" if name == "verify.py" else name)).read_bytes(), source)
+        metadata = json.loads((checkpoint / "checkpoint.json").read_text())
+        self.assertEqual(metadata["kind"], "pending-generation-checkpoint")
+        self.assertIsNone(metadata["acceptance_verdict"])
+        self.assertIsNone(metadata["provenance"]["usage"])
+        manifest = json.loads((checkpoint / "manifest.json").read_text())
+        self.assertEqual(set(manifest), {p.name for p in checkpoint.iterdir()} - {"manifest.json"})
+        for name, digest in manifest.items():
+            self.assertEqual(hashlib.sha256((checkpoint / name).read_bytes()).hexdigest(), digest)
+        self.assertEqual(len(self.prompts), 1)
+        self.assertFalse((self.root / "docs/runs.json").exists())
+
+    def test_generation_checkpoint_storage_error_prevents_model_use(self):
+        with patch.object(adapter, "checkpoint_generation", create=True, side_effect=OSError("synthetic disk fault")):
+            with self.assertRaises(OSError):
+                self.rebuild(attempts=2)
+        self.assertEqual(self.prompts, [])
+        self.assertFalse((self.root / "docs/runs.json").exists())
+
+    def test_generation_publication_cleanup_preserves_older_intents(self):
+        parent = self.root / ".phoenix/generation-checkpoints"
+        old = parent / "older-intent"
+        old.mkdir(parents=True)
+        (old / "prompt.md").write_text("synthetic previous intent")
+        report, = self.rebuild(attempts=1)
+        self.assertEqual(report["status"], "passed")
+        self.assertEqual(list(parent.iterdir()), [old])
+        self.assertEqual((old / "prompt.md").read_text(), "synthetic previous intent")
+
+    def test_abrupt_generation_exit_preserves_its_input_checkpoint(self):
+        program = """
+import os, sys
+sys.path.insert(0, 'tests')
+from test_retention_rebuild import RetentionRebuildTests
+fixture = RetentionRebuildTests()
+fixture.setUp()
+original = fixture.fake_cli
+# Replace the synthetic CLI, never a real provider invocation.
+def stopped_cli(command, **kwargs):
+    if command[1:] == ['--version']:
+        return original(command, **kwargs)
+    os.write(1, str(fixture.root).encode('utf-8'))
+    os._exit(24)
+fixture.cli_process.side_effect = stopped_cli
+fixture.rebuild(attempts=2)
+"""
+        result = self.real_subprocess_run([sys.executable, "-c", program], cwd=ROOT,
+                                          capture_output=True, text=True, timeout=15)
+        self.assertEqual(result.returncode, 24, result.stderr)
+        child_root = Path(result.stdout)
+        self.addCleanup(shutil.rmtree, child_root)
+        checkpoint, = (child_root / ".phoenix/generation-checkpoints").iterdir()
+        manifest = json.loads((checkpoint / "manifest.json").read_text())
+        for name, digest in manifest.items():
+            self.assertEqual(hashlib.sha256((checkpoint / name).read_bytes()).hexdigest(), digest)
+        self.assertFalse((checkpoint / "server.py").exists())
+        self.assertFalse((child_root / "docs/runs.json").exists())
+
+
+    def test_v1_generation_inputs_are_retained_in_local_and_requested_container_modes(self):
+        self.contract = (ROOT / "specs/webhook-inbox.md").read_bytes()
+        (self.root / "specs/webhook-inbox.md").write_bytes(self.contract)
+        self.failure = KeyboardInterrupt()
+        parent = self.root / ".phoenix/generation-checkpoints"
+        for container in (False, True):
+            with self.subTest(container=container), patch("phoenix.container.prepare_container"):
+                before = set(parent.iterdir()) if parent.exists() else set()
+                with contextlib.redirect_stdout(io.StringIO()), self.assertRaises(KeyboardInterrupt):
+                    adapter.rebuild(predecessor=self.predecessor, contract_id="001", use_container=container)
+                checkpoint, = set(parent.iterdir()) - before
+                self.assertEqual({p.name for p in checkpoint.iterdir()},
+                                 {"contract.md", "verifier.py", "predecessor.py", "prompt.md", "checkpoint.json", "manifest.json"})
+                self.assertEqual((checkpoint / "verifier.py").read_bytes(), self.before["verify.py"])
+                self.assertEqual((checkpoint / "predecessor.py").read_bytes(), self.previous)
+                metadata = json.loads((checkpoint / "checkpoint.json").read_text())
+                self.assertEqual(metadata["contract_id"], "001")
+                self.assertEqual(metadata["provenance"]["requested_verification"],
+                                 "docker-container" if container else "local-subprocess")
+        self.assertFalse((self.root / "docs/runs.json").exists())
 
 
 if __name__ == "__main__":

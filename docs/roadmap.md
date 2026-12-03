@@ -19,6 +19,8 @@
    interrupted checkpoints have no verdict and stay outside the public ledger.
    [Contract-001 publication snapshots 2026-12-02](maintenance/2026-12-02-v1-publication-snapshots.md)
    close the mutable-path publication gap for validated local and container attempts.
+   [Pre-generation input checkpoints 2026-12-03](maintenance/2026-12-03-generation-inputs.md)
+   retain invocation inputs before provider use, with no candidate or verdict claim.
 3. Capture the actual resolved model identity when the CLI exposes a reliable field.
 4. [Done 2026-10-22] Add an end-to-end browser check for ledger filters, language and artifact links, including a Pages publication check ([verification record](maintenance/2026-10-22-notebook-browser-checks.md)).
    [Evidence permalinks 2026-11-17](maintenance/2026-11-17-evidence-permalinks.md)
