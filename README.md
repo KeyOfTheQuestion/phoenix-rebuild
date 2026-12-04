@@ -48,6 +48,11 @@ ignored `.phoenix/generation-checkpoints/`, with no candidate or acceptance verd
 Interruption leaves that input snapshot for manual inspection; publication clears only its own copy.
 [Generation input checkpoints](docs/setup.md#pre-generation-input-checkpoints).
 
+Run `python3 -m phoenix inspect-checkpoint DIRECTORY` to check either local
+checkpoint stage without executing its source. A `consistent` result describes
+file hashes and format, with the acceptance verdict still unknown.
+[Inspection limits](docs/setup.md#read-only-checkpoint-inspection).
+
 Validated generated candidates and their frozen verification inputs are checkpointed locally
 under ignored `.phoenix/rebuild-checkpoints/` before acceptance. Interrupted or unpublished
 checkpoints have no verdict; they are not AI ledger rows and are never automatically run.

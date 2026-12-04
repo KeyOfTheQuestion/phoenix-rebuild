@@ -1,0 +1,11 @@
+test_both_contracts_and_stages_are_readonly_and_never_execute_sources (test_checkpoints.CheckpointInspectionTests) ... ok
+test_incomplete_changed_and_extra_artifacts_refuse_without_repair (test_checkpoints.CheckpointInspectionTests) ... ok
+test_rehashed_invalid_metadata_and_unsafe_manifest_fields_refuse (test_checkpoints.CheckpointInspectionTests) ... ok
+test_symlinks_and_nonregular_artifacts_refuse_without_following_them (test_checkpoints.CheckpointInspectionTests) ... ok
+test_oversized_source_and_total_input_are_bounded (test_checkpoints.CheckpointInspectionTests) ... ok
+test_cli_reports_consistency_or_static_refusal_and_keeps_every_byte (test_checkpoints.CheckpointInspectionTests) ... ok
+
+----------------------------------------------------------------------
+Ran 200 tests in 90.282s
+
+OK

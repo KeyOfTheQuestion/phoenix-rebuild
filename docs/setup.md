@@ -368,3 +368,40 @@ publication might have finished before cleanup. Review the full file set and
 hashes alongside existing public evidence before drawing conclusions. Retention
 across process exit does not promise power-loss durability, automatic publication
 recovery, source blindness or protection against a hostile process.
+
+## Read-only checkpoint inspection
+
+```sh
+python3 -m phoenix inspect-checkpoint .phoenix/generation-checkpoints/DIRECTORY
+python3 -m phoenix inspect-checkpoint .phoenix/rebuild-checkpoints/DIRECTORY
+```
+
+Replace `DIRECTORY` with a local snapshot directory. The command supports the
+version-1 `pending-generation-checkpoint` and `unverified-rebuild-checkpoint`
+formats for contracts 001 and 002. It checks the complete expected file set,
+manifest digests, metadata kind/version/contract and stored null acceptance
+verdict. Stored capture time must include UTC. Duplicate JSON fields, extra
+metadata fields, missing/changed/unexpected artifacts, symlinked checkpoint
+directories or files, and nonregular artifacts are refused. It does not follow
+final-component file symlinks; intermediate parent-directory aliases may resolve
+normally. Read consistency is not an atomic filesystem snapshot or a boundary
+against hostile concurrent replacement.
+
+Exit 0 emits JSON with `kind: local-checkpoint-inspection`, `status: consistent`,
+the checkpoint kind, contract, artifact count, candidate digest when present,
+and `acceptance_verdict: null`. Exit 2 emits a static refusal diagnostic, without
+copying private paths or source contents into it. The Python API is
+`phoenix.checkpoints.inspect_checkpoint(path)`, raising `CheckpointError` on refusal.
+The inspector does not compile/import checkpoint source, launch a model or
+subprocess, resume a run, write files, repair a manifest or update the ledger.
+Even syntactically invalid source can have consistent stored hashes; inspection
+adds no acceptance outcome or proof of authorship. A maintainer controls both
+files and hashes. Review existing published evidence before deciding what a
+leftover means, and preserve uncertainty.
+
+Inspection limits are 32 KiB for the manifest, 64 KiB for metadata, 4 MiB per
+other artifact, and 16 MiB in total artifact bytes (manifest excluded). These
+are byte limits, not an execution-time guarantee for arbitrary storage. The
+reader rejects special files and uses nonblocking/no-follow open flags where
+the operating system provides them. Unknown future checkpoint formats are
+refused rather than executed or silently interpreted.

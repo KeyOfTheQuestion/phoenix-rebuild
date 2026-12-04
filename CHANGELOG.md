@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-04 · Inspect local checkpoint consistency
+
+- `inspect-checkpoint DIRECTORY` checks both local checkpoint stages with bounded reads and exact hashes. It keeps acceptance unknown and never executes, repairs or publishes a checkpoint. [Verification record](docs/maintenance/2026-12-04-checkpoint-inspection.md).
+
 ## 2026-12-03 · Save invocation inputs before model use
 
 - Rebuilds now retain an input-only checkpoint before each model call. Interrupted or unpublished invocations keep their frozen inputs with an unknown verdict; successful publication removes only its own snapshot. [Verification record](docs/maintenance/2026-12-03-generation-inputs.md).

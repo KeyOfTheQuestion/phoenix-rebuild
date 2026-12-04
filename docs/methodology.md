@@ -560,3 +560,17 @@ failed publication leaves it for manual inspection. No automatic recovery or
 additional model attempt is introduced. Existing validated-candidate checkpoints
 remain a separate stage. [Format and limits](setup.md#pre-generation-input-checkpoints),
 [observations](maintenance/2026-12-03-generation-inputs.md).
+
+## Checkpoint inspection · 2026-12-04
+
+`inspect-checkpoint DIRECTORY` now checks both local checkpoint stages without
+loading their source or assigning an acceptance outcome. It validates the exact
+supported file set, metadata and captured hashes using bounded reads. Its
+`consistent` result keeps the verdict null and adds no ledger entry. Synthetic
+controls cover all four contract/stage combinations, malformed or rehashed
+metadata, changed/missing/extra files, symlinks/special files, byte limits and
+the real CLI. Invalid-Python fixtures and blocked compilation/subprocess calls
+exercise the no-execution boundary. Hash consistency still does not attest
+author, correctness or an atomic filesystem snapshot.
+[Operator instructions](setup.md#read-only-checkpoint-inspection),
+[verification record](maintenance/2026-12-04-checkpoint-inspection.md).

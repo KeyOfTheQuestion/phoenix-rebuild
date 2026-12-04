@@ -25,6 +25,8 @@ def main():
     continuity.add_argument("--output-dir", help="Save a separate frozen continuity bundle in a new directory")
     handoff_replay = commands.add_parser("replay-continuity", help="Validate and replay a trusted frozen v2 continuity bundle")
     handoff_replay.add_argument("directory")
+    inspection = commands.add_parser("inspect-checkpoint", help="Check local checkpoint hashes without executing or publishing code")
+    inspection.add_argument("directory")
     delivery = commands.add_parser("deliver-event", help="Deliver one event to an explicit IPv4 loopback HTTP receiver")
     delivery.add_argument("--source", required=True, help="Inbox origin http://127.0.0.1:PORT")
     delivery.add_argument("--event-id", required=True)
@@ -72,6 +74,15 @@ def main():
     matrix.add_argument("--python", dest="interpreters", action="append", required=True, help="Installed Python executable; repeat up to four times")
     matrix.add_argument("--timeout", type=int, default=90, help="Deadline per runtime, 1..300 seconds; default 90")
     args = parser.parse_args()
+    if args.command == "inspect-checkpoint":
+        from .checkpoints import CheckpointError, inspect_checkpoint
+        try:
+            report = inspect_checkpoint(args.directory)
+        except CheckpointError as error:
+            print("Checkpoint inspection refused: " + str(error), file=sys.stderr)
+            return 2
+        print(json.dumps(report, indent=2))
+        return 0
     if args.command == "deliver-event":
         from .delivery import DeliveryError, deliver_event
         from .delivery_journal import JournalError

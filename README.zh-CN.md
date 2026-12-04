@@ -53,6 +53,10 @@ python3 -m phoenix replay <记录编号> --container --timeout 90
 `.phoenix/generation-checkpoints/`；此时没有候选代码和验收结论。中断后保留供人工检查，
 正常发布后仅清理本次副本。[生成输入检查点](docs/setup.md#pre-generation-input-checkpoints)。
 
+运行 `python3 -m phoenix inspect-checkpoint DIRECTORY` 可只读核验两阶段检查点。
+`consistent` 表示格式与文件指纹一致，验收结论仍未知；命令不执行源码。
+[核验边界](docs/setup.md#read-only-checkpoint-inspection)。
+
 生成代码通过语法检查后，会在验收开始前将候选及冻结验证输入保存到本地、被 Git 忽略的
 `.phoenix/rebuild-checkpoints/`。中断或未发布的检查点没有验收结论，不计入 AI 记录，
 也不会自动执行；正常发布成功后仅清理本次检查点。
