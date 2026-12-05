@@ -27,6 +27,7 @@ def main():
     handoff_replay.add_argument("directory")
     inspection = commands.add_parser("inspect-checkpoint", help="Check local checkpoint hashes without executing or publishing code")
     inspection.add_argument("directory")
+    inspection.add_argument("--expect-manifest-sha256", help="Require the exact manifest SHA-256 before reading checkpoint payloads")
     delivery = commands.add_parser("deliver-event", help="Deliver one event to an explicit IPv4 loopback HTTP receiver")
     delivery.add_argument("--source", required=True, help="Inbox origin http://127.0.0.1:PORT")
     delivery.add_argument("--event-id", required=True)
@@ -77,7 +78,7 @@ def main():
     if args.command == "inspect-checkpoint":
         from .checkpoints import CheckpointError, inspect_checkpoint
         try:
-            report = inspect_checkpoint(args.directory)
+            report = inspect_checkpoint(args.directory, expected_manifest_sha256=args.expect_manifest_sha256)
         except CheckpointError as error:
             print("Checkpoint inspection refused: " + str(error), file=sys.stderr)
             return 2

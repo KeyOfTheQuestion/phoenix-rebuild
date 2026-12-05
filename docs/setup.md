@@ -388,8 +388,8 @@ normally. Read consistency is not an atomic filesystem snapshot or a boundary
 against hostile concurrent replacement.
 
 Exit 0 emits JSON with `kind: local-checkpoint-inspection`, `status: consistent`,
-the checkpoint kind, contract, artifact count, candidate digest when present,
-and `acceptance_verdict: null`. Exit 2 emits a static refusal diagnostic, without
+the checkpoint kind, contract, artifact count, `manifest_sha256`, candidate digest
+when present, and `acceptance_verdict: null`. Exit 2 emits a static refusal diagnostic, without
 copying private paths or source contents into it. The Python API is
 `phoenix.checkpoints.inspect_checkpoint(path)`, raising `CheckpointError` on refusal.
 The inspector does not compile/import checkpoint source, launch a model or
@@ -405,3 +405,29 @@ are byte limits, not an execution-time guarantee for arbitrary storage. The
 reader rejects special files and uses nonblocking/no-follow open flags where
 the operating system provides them. Unknown future checkpoint formats are
 refused rather than executed or silently interpreted.
+
+### Pin the inspected manifest
+
+```sh
+python3 -m phoenix inspect-checkpoint DIRECTORY --expect-manifest-sha256 DIGEST
+```
+
+Use a previously recorded `manifest_sha256` for `DIGEST`: exactly 64 lowercase
+hexadecimal characters. Python callers can use
+`inspect_checkpoint(path, expected_manifest_sha256=digest)`. An invalid digest
+is refused before filesystem access. A mismatch exits 2 after reading the
+bounded manifest and before reading checkpoint metadata or source artifacts.
+A matching digest continues every existing metadata, file-set and artifact-hash
+check; it cannot bypass consistency validation. Inspection validation errors
+never echo the provided value or checkpoint path; ordinary argparse syntax
+errors retain their existing command-line parsing behavior.
+
+`manifest_sha256` hashes the exact captured `manifest.json` bytes. JSON whitespace
+or line-ending changes therefore change it even when parsed values are equal.
+It distinguishes complete input bindings, including prompt/verifier/predecessor
+and stored metadata, while a candidate digest alone describes only `server.py`.
+Generation-input checkpoints have no candidate, but still have a manifest
+fingerprint. A fingerprint identifies bytes rather than authorship or a passing
+implementation. The command still returns a null acceptance verdict and writes
+no ledger row. Keep its non-atomic filesystem and storage bounds in mind when
+interpreting observations; a supplied digest does not broaden those boundaries.

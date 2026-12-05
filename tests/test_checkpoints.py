@@ -161,5 +161,80 @@ class CheckpointInspectionTests(unittest.TestCase):
         self.assertNotIn(str(directory), result.stderr)
 
 
+    def test_manifest_fingerprint_and_matching_pin_cover_both_contracts_and_stages(self):
+        from phoenix.checkpoints import inspect_checkpoint
+        for contract in ("001", "002"):
+            for candidate in (False, True):
+                with self.subTest(contract=contract, candidate=candidate):
+                    directory = self.make(contract, candidate)
+                    before = {p.name: p.read_bytes() for p in directory.iterdir()}
+                    digest = hashlib.sha256(before["manifest.json"]).hexdigest()
+                    report = inspect_checkpoint(directory, expected_manifest_sha256=digest)
+                    self.assertEqual(report["manifest_sha256"], digest)
+                    self.assertIsNone(report["acceptance_verdict"])
+                    self.assertEqual(report, inspect_checkpoint(directory))
+                    self.assertEqual({p.name: p.read_bytes() for p in directory.iterdir()}, before)
+
+    def test_manifest_pin_detects_rebound_inputs_and_byte_only_manifest_changes(self):
+        from phoenix.checkpoints import CheckpointError, inspect_checkpoint
+        for candidate in (False, True):
+            with self.subTest(candidate=candidate):
+                directory = self.make(candidate=candidate)
+                old = hashlib.sha256((directory / "manifest.json").read_bytes()).hexdigest()
+                self.rewrite(directory, "prompt.md", b"A changed synthetic prompt with a matching updated digest")
+                changed = inspect_checkpoint(directory)
+                self.assertNotEqual(changed["manifest_sha256"], old)
+                with self.assertRaises(CheckpointError):
+                    inspect_checkpoint(directory, expected_manifest_sha256=old)
+                before = {p.name: p.read_bytes() for p in directory.iterdir()}
+                # The same JSON values with different whitespace still have different bytes.
+                (directory / "manifest.json").write_bytes(b" " + before["manifest.json"])
+                reformatted = inspect_checkpoint(directory)
+                self.assertNotEqual(reformatted["manifest_sha256"], changed["manifest_sha256"])
+                with self.assertRaises(CheckpointError):
+                    inspect_checkpoint(directory, expected_manifest_sha256=changed["manifest_sha256"])
+                for name, source in before.items():
+                    if name != "manifest.json":
+                        self.assertEqual((directory / name).read_bytes(), source)
+
+    def test_invalid_or_mismatched_manifest_pin_refuses_before_payload_reads(self):
+        from phoenix import checkpoints
+        for digest in ("", 1, True, "F" * 64, "0" * 63, "synthetic-private-pin"):
+            with self.subTest(digest=digest), patch.object(checkpoints, "Path", side_effect=AssertionError("No filesystem access")):
+                with self.assertRaises(checkpoints.CheckpointError) as caught:
+                    checkpoints.inspect_checkpoint(self.root / "missing", expected_manifest_sha256=digest)
+                self.assertNotIn("synthetic-private-pin", str(caught.exception))
+        directory = self.make()
+        digest = hashlib.sha256((directory / "manifest.json").read_bytes()).hexdigest()
+        wrong = ("0" if digest[0] != "0" else "1") + digest[1:]
+        original_read = checkpoints._read_regular
+        with patch.object(checkpoints, "_read_regular", wraps=original_read) as reads:
+            with self.assertRaises(checkpoints.CheckpointError):
+                checkpoints.inspect_checkpoint(directory, expected_manifest_sha256=wrong)
+        self.assertEqual([call.args[0].name for call in reads.call_args_list], ["manifest.json"])
+
+    def test_cli_manifest_pin_matches_refuses_and_still_checks_artifact_hashes(self):
+        directory = self.make("001", False)
+        before = {p.name: p.read_bytes() for p in directory.iterdir()}
+        digest = hashlib.sha256(before["manifest.json"]).hexdigest()
+        wrong = ("0" if digest[0] != "0" else "1") + digest[1:]
+        base = [sys.executable, "-m", "phoenix", "inspect-checkpoint", str(directory), "--expect-manifest-sha256"]
+        for expected, code in ((digest, 0), (wrong, 2), ("synthetic-private-pin", 2)):
+            with self.subTest(code=code):
+                result = subprocess.run(base + [expected], cwd=ROOT, capture_output=True, text=True, timeout=10)
+                self.assertEqual(result.returncode, code, result.stderr)
+                self.assertNotIn(str(directory), result.stdout + result.stderr)
+                self.assertNotIn("synthetic-private-pin", result.stdout + result.stderr)
+                if code == 0:
+                    self.assertEqual(json.loads(result.stdout)["manifest_sha256"], digest)
+                else:
+                    self.assertEqual(result.stdout, "")
+                self.assertEqual({p.name: p.read_bytes() for p in directory.iterdir()}, before)
+        (directory / "prompt.md").write_bytes(b"changed without updating the manifest")
+        result = subprocess.run(base + [digest], cwd=ROOT, capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, "")
+
+
 if __name__ == "__main__":
     unittest.main()

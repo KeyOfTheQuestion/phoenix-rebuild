@@ -574,3 +574,15 @@ exercise the no-execution boundary. Hash consistency still does not attest
 author, correctness or an atomic filesystem snapshot.
 [Operator instructions](setup.md#read-only-checkpoint-inspection),
 [verification record](maintenance/2026-12-04-checkpoint-inspection.md).
+
+## Bind checkpoint inspection to manifest bytes · 2026-12-05
+
+Inspection results now include SHA-256 of the exact captured manifest. An optional
+`--expect-manifest-sha256` precondition requires a previously recorded fingerprint
+before metadata/source reads; malformed values are refused before filesystem
+access. A match still requires all existing format and artifact checks. This
+distinguishes different input bindings, including checkpoints without candidates,
+while keeping acceptance unknown. Reformatting JSON changes its byte fingerprint.
+No authentication, atomic-snapshot, acceptance or additional generation claim
+is introduced. [Operator instructions](setup.md#pin-the-inspected-manifest),
+[verification](maintenance/2026-12-05-checkpoint-manifest-pin.md).

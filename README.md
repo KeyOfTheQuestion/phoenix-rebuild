@@ -50,7 +50,9 @@ Interruption leaves that input snapshot for manual inspection; publication clear
 
 Run `python3 -m phoenix inspect-checkpoint DIRECTORY` to check either local
 checkpoint stage without executing its source. A `consistent` result describes
-file hashes and format, with the acceptance verdict still unknown.
+file hashes and format, with the acceptance verdict still unknown. The result
+also includes `manifest_sha256`; add `--expect-manifest-sha256 DIGEST` to require
+previously recorded manifest bytes before reading checkpoint payloads.
 [Inspection limits](docs/setup.md#read-only-checkpoint-inspection).
 
 Validated generated candidates and their frozen verification inputs are checkpointed locally

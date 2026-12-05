@@ -55,6 +55,8 @@ python3 -m phoenix replay <记录编号> --container --timeout 90
 
 运行 `python3 -m phoenix inspect-checkpoint DIRECTORY` 可只读核验两阶段检查点。
 `consistent` 表示格式与文件指纹一致，验收结论仍未知；命令不执行源码。
+结果包含 `manifest_sha256`；增加 `--expect-manifest-sha256 DIGEST`，可在读取检查点
+材料前要求清单与之前记录的指纹一致。
 [核验边界](docs/setup.md#read-only-checkpoint-inspection)。
 
 生成代码通过语法检查后，会在验收开始前将候选及冻结验证输入保存到本地、被 Git 忽略的

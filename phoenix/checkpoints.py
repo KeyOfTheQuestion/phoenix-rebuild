@@ -53,13 +53,21 @@ def _object(pairs):
     return result
 
 
-def inspect_checkpoint(path):
-    """Return file consistency only; unknown acceptance remains unknown."""
+def inspect_checkpoint(path, *, expected_manifest_sha256=None):
+    """Return file consistency only; optionally require exact manifest bytes."""
+    if expected_manifest_sha256 is not None and (
+            not isinstance(expected_manifest_sha256, str)
+            or re.fullmatch(r"[0-9a-f]{64}", expected_manifest_sha256) is None):
+        raise CheckpointError("Expected manifest digest must be 64 lowercase hexadecimal characters")
     try:
         directory = Path(path)
         if directory.is_symlink() or not directory.is_dir():
             raise CheckpointError("A regular checkpoint directory is required")
-        manifest = json.loads(_read_regular(directory / "manifest.json", MANIFEST_BYTES), object_pairs_hook=_object)
+        manifest_raw = _read_regular(directory / "manifest.json", MANIFEST_BYTES)
+        manifest_sha256 = hashlib.sha256(manifest_raw).hexdigest()
+        if expected_manifest_sha256 is not None and manifest_sha256 != expected_manifest_sha256:
+            raise CheckpointError("Checkpoint manifest does not match the expected digest")
+        manifest = json.loads(manifest_raw, object_pairs_hook=_object)
         metadata_raw = _read_regular(directory / "checkpoint.json", METADATA_BYTES)
         metadata = json.loads(metadata_raw, object_pairs_hook=_object)
         if not isinstance(manifest, dict) or not isinstance(metadata, dict) or set(metadata) != METADATA_FIELDS:
@@ -100,7 +108,7 @@ def inspect_checkpoint(path):
             if hashlib.sha256(raw).hexdigest() != digest:
                 raise CheckpointError("Checkpoint artifact digest mismatch")
         return {"kind": "local-checkpoint-inspection", "status": "consistent", "checkpoint_kind": kind,
-                "contract_id": contract, "artifact_count": len(expected),
+                "contract_id": contract, "artifact_count": len(expected), "manifest_sha256": manifest_sha256,
                 "candidate_sha256": manifest.get("server.py"), "acceptance_verdict": None}
     except (OSError, ValueError, TypeError, RecursionError):
         raise CheckpointError("Checkpoint unavailable or malformed") from None

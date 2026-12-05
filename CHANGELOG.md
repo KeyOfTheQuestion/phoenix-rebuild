@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-05 · Pin checkpoint manifest bytes
+
+- Inspection returns `manifest_sha256`; optional `--expect-manifest-sha256` requires that fingerprint before payload reads and retains full consistency validation and an unknown acceptance verdict. [Verification record](docs/maintenance/2026-12-05-checkpoint-manifest-pin.md).
+
 ## 2026-12-04 · Inspect local checkpoint consistency
 
 - `inspect-checkpoint DIRECTORY` checks both local checkpoint stages with bounded reads and exact hashes. It keeps acceptance unknown and never executes, repairs or publishes a checkpoint. [Verification record](docs/maintenance/2026-12-04-checkpoint-inspection.md).

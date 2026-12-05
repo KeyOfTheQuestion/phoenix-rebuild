@@ -23,6 +23,8 @@
    retain invocation inputs before provider use, with no candidate or verdict claim.
    [Read-only checkpoint inspection 2026-12-04](maintenance/2026-12-04-checkpoint-inspection.md)
    validates retained bytes and format without executing them or assigning an acceptance verdict.
+   [Checkpoint manifest fingerprint 2026-12-05](maintenance/2026-12-05-checkpoint-manifest-pin.md)
+   binds inspection results to exact manifest bytes with an optional expected-digest precondition.
 3. Capture the actual resolved model identity when the CLI exposes a reliable field.
 4. [Done 2026-10-22] Add an end-to-end browser check for ledger filters, language and artifact links, including a Pages publication check ([verification record](maintenance/2026-10-22-notebook-browser-checks.md)).
    [Evidence permalinks 2026-11-17](maintenance/2026-11-17-evidence-permalinks.md)

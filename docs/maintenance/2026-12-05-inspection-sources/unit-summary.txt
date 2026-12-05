@@ -1,0 +1,9 @@
+test_manifest_fingerprint_and_matching_pin_cover_both_contracts_and_stages (test_checkpoints.CheckpointInspectionTests) ... ok
+test_manifest_pin_detects_rebound_inputs_and_byte_only_manifest_changes (test_checkpoints.CheckpointInspectionTests) ... ok
+test_invalid_or_mismatched_manifest_pin_refuses_before_payload_reads (test_checkpoints.CheckpointInspectionTests) ... ok
+test_cli_manifest_pin_matches_refuses_and_still_checks_artifact_hashes (test_checkpoints.CheckpointInspectionTests) ... ok
+
+----------------------------------------------------------------------
+Ran 204 tests in 77.867s
+
+OK
