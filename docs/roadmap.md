@@ -79,6 +79,8 @@
    the writer lock or claiming an index was created.
    [Index-name compatibility 2026-11-30](maintenance/2026-11-30-index-name-case.md)
    accepts equivalent SQLite index-name casing without loosening definition checks.
+   [Whole-journal receipt counts 2026-12-06](maintenance/2026-12-06-journal-summary.md)
+   summarize saved/unconfirmed receipts beyond a history page without delivery or mutation.
    Delivery to other hosts, a policy for those
    destinations and a durable outbox remain follow-ups before webhook replay.
 9. [Runtime observations implemented 2026-11-02; installed-runtime matrix

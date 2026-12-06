@@ -45,6 +45,8 @@ def main():
     history.add_argument("--event-id", help="Filter by exact stored event ID")
     history.add_argument("--source", help="Filter by the fingerprint of the exact inbox origin")
     history.add_argument("--destination", help="Filter by the fingerprint of the exact receiver URL")
+    summary = commands.add_parser("delivery-journal-summary", help="Count local attempts by receipt presence without delivering or changing the journal")
+    summary.add_argument("--journal", required=True)
     history_index = commands.add_parser("delivery-journal-index", help="Explicitly add the history order index to an existing journal")
     history_index.add_argument("--journal", required=True)
     history_index.add_argument("--dry-run", action="store_true", help="Inspect index readiness without writing or acquiring the writer lock")
@@ -103,6 +105,15 @@ def main():
         if report["status"] == "rejected":
             return 1
         return 2
+    if args.command == "delivery-journal-summary":
+        from .delivery_journal import JournalError, delivery_summary
+        try:
+            report = delivery_summary(args.journal)
+        except JournalError as error:
+            print("Delivery journal summary refused: " + str(error), file=sys.stderr)
+            return 2
+        print(json.dumps({"kind": "local-delivery-journal-summary", **report}, indent=2))
+        return 0
     if args.command == "delivery-journal-index":
         from .delivery_journal import JournalError, index_delivery_history
         try:

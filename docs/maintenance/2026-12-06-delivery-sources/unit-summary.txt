@@ -1,0 +1,8 @@
+test_J10_summary_counts_all_rows_and_receipt_presence_without_delivery_or_writes (test_delivery_journal.JournalTests) ... ok
+test_J11_summary_refuses_missing_unrelated_and_wal_journals_without_changes (test_delivery_journal.JournalTests) ... ok
+test_J12_summary_and_cli_observe_committed_counts_while_writer_is_pending (test_delivery_journal.JournalTests) ... ok
+
+----------------------------------------------------------------------
+Ran 207 tests in 78.827s
+
+OK

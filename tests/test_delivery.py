@@ -164,7 +164,7 @@ class DeliveryTests(DeliveryFixture, unittest.TestCase):
                 self.assertEqual(approved["status"], "delivered")
                 self.assertEqual(approved["destination_policy_sha256"], hashlib.sha256(raw_policy).hexdigest())
                 self.assertEqual(self.destination_state["requests"][-1]["body"], BODY.encode())
-                from phoenix.delivery_journal import delivery_attempt, delivery_history_page
+                from phoenix.delivery_journal import delivery_attempt, delivery_history_page, delivery_summary
                 page = delivery_history_page(Path(temporary) / "attempts.sqlite3", 1,
                                              state="finished", event_id=identifier, destination=self.destination + "/approved",
                                              source="http://127.0.0.1:%s" % subject.port)
@@ -174,6 +174,8 @@ class DeliveryTests(DeliveryFixture, unittest.TestCase):
                 self.assertEqual(page["attempts"][0]["receipt"]["destination_policy_sha256"], approved["destination_policy_sha256"])
                 self.assertEqual(page["attempts"][0]["receipt"]["expected_body_sha256"], expected)
                 self.assertIsNone(page["next_cursor"])
+                self.assertEqual(delivery_summary(Path(temporary) / "attempts.sqlite3"),
+                                 {"total": 1, "finished": 1, "unconfirmed": 0})
                 absent = delivery_history_page(Path(temporary) / "attempts.sqlite3", 1,
                                                source="http://127.0.0.1:%s/" % subject.port)
                 self.assertEqual(absent, {"attempts": [], "next_cursor": None})

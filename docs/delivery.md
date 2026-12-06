@@ -463,3 +463,31 @@ the final receipt is pending, or `finished` with the stored receipt. Read
 IDs contain 32 lowercase hexadecimal characters. Validation precedes journal
 access. Python callers can use `delivery_attempt(path, identifier)` to retrieve
 the record or `None`. Both entry points use read-only access.
+
+## Summarize local receipt presence
+
+```sh
+python3 -m phoenix delivery-journal-summary --journal ./deliveries.sqlite3
+```
+
+This read-only command counts the whole existing journal, including rows beyond
+the newest history page. Exit 0 returns `kind: local-delivery-journal-summary`
+and integer fields `total`, `finished` and `unconfirmed`. An empty valid journal
+returns zero for all three. Python callers can use `delivery_summary(path)`.
+
+Counts use one SQLite aggregation statement and the same committed read view.
+`finished` means `receipt_json IS NOT NULL`, including rejected, source-error or
+uncertain saved outcomes; it does not validate receipt JSON or count successes.
+`unconfirmed` is the difference between all rows and those with saved receipts.
+It can include an active worker, an interrupted attempt, or a request accepted
+by a receiver whose final receipt could not be committed. It never authorizes
+a resend. Later calls can observe new attempts or receipt finalization.
+
+The command reads no receiver or source URL, sends no HTTP request, and performs
+no journal creation, indexing, mutation or recovery. Legacy unindexed journals
+remain supported. Missing, unrelated, unsupported or WAL files retain the
+existing refusal behavior; exit 2 prints a diagnostic without echoing the path.
+The counts have no state/event/source/receiver filters. Counting can scan the
+journal and hold a read lock until the statement ends; the existing one-second
+SQLite lock wait is not an overall execution-time guarantee.
+[Observations and limits](maintenance/2026-12-06-journal-summary.md).

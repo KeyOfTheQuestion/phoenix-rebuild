@@ -236,3 +236,10 @@ def delivery_history_page(path, limit=20, cursor=None, *, state=None, event_id=N
 
 def delivery_history(path, limit=20):
     return delivery_history_page(path, limit)["attempts"]
+
+
+def delivery_summary(path):
+    """Count committed attempt rows by receipt presence; never infer delivery success."""
+    with database(path, readonly=True) as connection:
+        row = connection.execute("SELECT COUNT(*) AS total, COUNT(receipt_json) AS finished FROM delivery_attempts").fetchone()
+        return {"total": row["total"], "finished": row["finished"], "unconfirmed": row["total"] - row["finished"]}

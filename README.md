@@ -226,6 +226,11 @@ Use `delivery-receipt --journal ./deliveries.sqlite3 --attempt-id ID` with the
 read-only lookup returns its current state and stored receipt, even when the
 attempt falls beyond the first history page. [Receipt lookup and exit codes](docs/delivery.md#look-up-a-delivery-receipt).
 
+Use `delivery-journal-summary --journal ./deliveries.sqlite3` for read-only
+whole-journal counts of `total`, `unconfirmed` and `finished` attempts, including
+rows beyond the first page. `finished` counts saved receipts regardless of outcome;
+`unconfirmed` remains uncertain. [Count receipt presence](docs/delivery.md#summarize-local-receipt-presence).
+
 Use `delivery-history --journal ./deliveries.sqlite3 --state unconfirmed` to
 find attempts awaiting a saved receipt. Use `--state finished` to view attempts
 with a saved outcome. Repeat the state filter when following `next_cursor`.

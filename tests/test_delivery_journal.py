@@ -184,3 +184,75 @@ os._exit(0)
             self.deliver(journal=self.path)
         self.assertEqual({p.name: p.read_bytes() for p in self.path.parent.iterdir()}, before)
         self.assertEqual(len(self.destination_state["requests"]), 1)
+
+    def test_J10_summary_counts_all_rows_and_receipt_presence_without_delivery_or_writes(self):
+        journal.initialize(self.path)
+        self.assertEqual(journal.delivery_summary(self.path), {"total": 0, "finished": 0, "unconfirmed": 0})
+        metadata = {"started_at": "synthetic-start", "event_id": "synthetic-event",
+                    "source_sha256": "0" * 64, "destination_sha256": "1" * 64, "worker_sha256": "2" * 64}
+        identifiers = [journal.start_attempt(self.path, metadata) for _ in range(137)]
+        for identifier, status in zip(identifiers, ("delivered", "rejected", "delivery-unknown")):
+            journal.finish_attempt(self.path, identifier, {"status": status, "attempts": 1})
+        # Legacy unindexed journals remain supported without implicit maintenance.
+        with journal.database(self.path) as connection, connection:
+            connection.execute("DROP INDEX delivery_attempts_history")
+        before = {p.name: p.read_bytes() for p in self.path.parent.iterdir()}
+        self.assertEqual(journal.delivery_summary(self.path), {"total": 137, "finished": 3, "unconfirmed": 134})
+        self.assertEqual(len(journal.delivery_history(self.path)), 20)
+        self.assertEqual({p.name: p.read_bytes() for p in self.path.parent.iterdir()}, before)
+        self.assertEqual(self.source_state["requests"], [])
+        self.assertEqual(self.destination_state["requests"], [])
+
+    def test_J11_summary_refuses_missing_unrelated_and_wal_journals_without_changes(self):
+        command = [sys.executable, "-m", "phoenix", "delivery-journal-summary", "--journal", str(self.path)]
+        for fixture in ("missing", "raw-file", "unrelated-sqlite", "wal"):
+            with self.subTest(fixture=fixture):
+                if self.path.exists():
+                    self.path.unlink()
+                if fixture == "raw-file":
+                    self.path.write_bytes(b"Synthetic private unrelated bytes")
+                elif fixture == "unrelated-sqlite":
+                    with contextlib.closing(sqlite3.connect(str(self.path))) as connection:
+                        connection.execute("CREATE TABLE user_work (value TEXT)")
+                elif fixture == "wal":
+                    journal.initialize(self.path)
+                    with journal.database(self.path) as connection:
+                        connection.execute("PRAGMA journal_mode=WAL")
+                before = {p.name: p.read_bytes() for p in self.path.parent.iterdir()}
+                with self.assertRaises(journal.JournalError):
+                    journal.delivery_summary(self.path)
+                result = subprocess.run(command, cwd=Path(__file__).resolve().parents[1],
+                                        capture_output=True, text=True, timeout=10)
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, "")
+                self.assertNotIn(str(self.path), result.stderr)
+                self.assertNotIn("Synthetic private", result.stderr)
+                self.assertEqual({p.name: p.read_bytes() for p in self.path.parent.iterdir()}, before)
+        self.assertEqual(self.source_state["requests"], [])
+        self.assertEqual(self.destination_state["requests"], [])
+
+    def test_J12_summary_and_cli_observe_committed_counts_while_writer_is_pending(self):
+        metadata = {"started_at": "synthetic-start", "event_id": "synthetic-event",
+                    "source_sha256": "0" * 64, "destination_sha256": "1" * 64, "worker_sha256": "2" * 64}
+        identifier = journal.start_attempt(self.path, metadata)
+        journal.start_attempt(self.path, metadata)
+        journal.finish_attempt(self.path, identifier, {"status": "delivery-unknown", "attempts": 1})
+        before = {p.name: p.read_bytes() for p in self.path.parent.iterdir()}
+        with journal.database(self.path) as writer:
+            writer.execute("BEGIN IMMEDIATE")
+            writer.execute("UPDATE delivery_attempts SET receipt_json = NULL")
+            writer.execute("INSERT INTO delivery_attempts SELECT ?, started_at, event_id, source_sha256, "
+                           "destination_sha256, worker_sha256, receipt_json FROM delivery_attempts LIMIT 1", ("a" * 32,))
+            try:
+                self.assertEqual(journal.delivery_summary(self.path), {"total": 2, "finished": 1, "unconfirmed": 1})
+                result = subprocess.run([sys.executable, "-m", "phoenix", "delivery-journal-summary", "--journal", str(self.path)],
+                                        cwd=Path(__file__).resolve().parents[1], capture_output=True, text=True, timeout=10)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(json.loads(result.stdout), {"kind": "local-delivery-journal-summary",
+                                                            "total": 2, "finished": 1, "unconfirmed": 1})
+                self.assertNotIn(str(self.path), result.stdout + result.stderr)
+            finally:
+                writer.rollback()
+        self.assertEqual({p.name: p.read_bytes() for p in self.path.parent.iterdir()}, before)
+        self.assertEqual(self.source_state["requests"], [])
+        self.assertEqual(self.destination_state["requests"], [])

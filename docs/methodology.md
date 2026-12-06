@@ -586,3 +586,17 @@ while keeping acceptance unknown. Reformatting JSON changes its byte fingerprint
 No authentication, atomic-snapshot, acceptance or additional generation claim
 is introduced. [Operator instructions](setup.md#pin-the-inspected-manifest),
 [verification](maintenance/2026-12-05-checkpoint-manifest-pin.md).
+
+## Local journal counts · 2026-12-06
+
+`delivery-journal-summary --journal FILE` reports whole-journal row counts by
+receipt presence through one read-only SQLite aggregate. The two counts come
+from the same statement; `unconfirmed` is their difference. Saved receipts
+with rejection or uncertainty still count as `finished`. This is not a success
+metric or recovery decision. No receiver request, JSON extension, new schema
+or reconstruction check is introduced. Synthetic controls cover empty and
+137-row journals, absent optional indexing, refused files and committed reads
+while a reserved writer holds uncommitted changes. The actual AI-backed HTTP
+delivery control also checks its saved receipt against the summary.
+[Command semantics](delivery.md#summarize-local-receipt-presence),
+[verification](maintenance/2026-12-06-journal-summary.md).

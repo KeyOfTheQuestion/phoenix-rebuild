@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-06 · Count local receipt presence
+
+- `delivery-journal-summary --journal FILE` counts all attempts, saved receipts and unconfirmed rows through one read-only statement. Counts preserve outcome uncertainty and do not trigger delivery. [Verification record](docs/maintenance/2026-12-06-journal-summary.md).
+
 ## 2026-12-05 · Pin checkpoint manifest bytes
 
 - Inspection returns `manifest_sha256`; optional `--expect-manifest-sha256` requires that fingerprint before payload reads and retains full consistency validation and an unknown acceptance verdict. [Verification record](docs/maintenance/2026-12-05-checkpoint-manifest-pin.md).
