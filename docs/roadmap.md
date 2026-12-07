@@ -81,6 +81,8 @@
    accepts equivalent SQLite index-name casing without loosening definition checks.
    [Whole-journal receipt counts 2026-12-06](maintenance/2026-12-06-journal-summary.md)
    summarize saved/unconfirmed receipts beyond a history page without delivery or mutation.
+   [Event-scoped receipt counts 2026-12-07](maintenance/2026-12-07-summary-event.md)
+   apply an exact, bound event ID before the read-only summary aggregate.
    Delivery to other hosts, a policy for those
    destinations and a durable outbox remain follow-ups before webhook replay.
 9. [Runtime observations implemented 2026-11-02; installed-runtime matrix

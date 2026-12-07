@@ -600,3 +600,16 @@ while a reserved writer holds uncommitted changes. The actual AI-backed HTTP
 delivery control also checks its saved receipt against the summary.
 [Command semantics](delivery.md#summarize-local-receipt-presence),
 [verification](maintenance/2026-12-06-journal-summary.md).
+
+## Event-scoped journal counts · 2026-12-07
+
+The journal summary now accepts an optional exact event ID. The existing ID
+validation precedes database access, and a bound equality predicate selects
+rows before the single read-only aggregate. Omitted filters retain whole-journal
+counts, while absent IDs yield zeros. Sparse matches beyond a history page and
+cohorts over 100 rows are exercised separately, including SQL-like literal IDs
+and actual CLI refusal/selection. The actual AI-backed delivery fixture checks
+both its saved event's counts and a nonmatching ID. Counts remain local receipt
+presence observations, with no success inference, resend or AI ledger entry.
+[Command semantics](delivery.md#summarize-one-stored-event-id),
+[verification](maintenance/2026-12-07-summary-event.md).

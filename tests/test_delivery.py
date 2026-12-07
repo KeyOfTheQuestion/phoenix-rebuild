@@ -176,6 +176,11 @@ class DeliveryTests(DeliveryFixture, unittest.TestCase):
                 self.assertIsNone(page["next_cursor"])
                 self.assertEqual(delivery_summary(Path(temporary) / "attempts.sqlite3"),
                                  {"total": 1, "finished": 1, "unconfirmed": 0})
+                self.assertEqual(delivery_summary(Path(temporary) / "attempts.sqlite3", event_id=identifier),
+                                 {"total": 1, "finished": 1, "unconfirmed": 0})
+                missing = "synthetic-nonmatching" if identifier != "synthetic-nonmatching" else "another-nonmatching"
+                self.assertEqual(delivery_summary(Path(temporary) / "attempts.sqlite3", event_id=missing),
+                                 {"total": 0, "finished": 0, "unconfirmed": 0})
                 absent = delivery_history_page(Path(temporary) / "attempts.sqlite3", 1,
                                                source="http://127.0.0.1:%s/" % subject.port)
                 self.assertEqual(absent, {"attempts": [], "next_cursor": None})

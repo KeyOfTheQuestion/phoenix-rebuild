@@ -470,8 +470,8 @@ the record or `None`. Both entry points use read-only access.
 python3 -m phoenix delivery-journal-summary --journal ./deliveries.sqlite3
 ```
 
-This read-only command counts the whole existing journal, including rows beyond
-the newest history page. Exit 0 returns `kind: local-delivery-journal-summary`
+By default this read-only command counts the whole existing journal, including
+rows beyond the newest history page. Exit 0 returns `kind: local-delivery-journal-summary`
 and integer fields `total`, `finished` and `unconfirmed`. An empty valid journal
 returns zero for all three. Python callers can use `delivery_summary(path)`.
 
@@ -487,7 +487,29 @@ The command reads no receiver or source URL, sends no HTTP request, and performs
 no journal creation, indexing, mutation or recovery. Legacy unindexed journals
 remain supported. Missing, unrelated, unsupported or WAL files retain the
 existing refusal behavior; exit 2 prints a diagnostic without echoing the path.
-The counts have no state/event/source/receiver filters. Counting can scan the
+The counts have no state/source/receiver filters. Counting can scan the
 journal and hold a read lock until the statement ends; the existing one-second
 SQLite lock wait is not an overall execution-time guarantee.
 [Observations and limits](maintenance/2026-12-06-journal-summary.md).
+
+### Summarize one stored event ID
+
+```sh
+python3 -m phoenix delivery-journal-summary --journal ./deliveries.sqlite3 --event-id EVENT_ID
+```
+
+The optional event predicate is bound before the single aggregation statement
+returns its counts. It uses the exact stored ID without trimming or case
+normalization, across all source and receiver fingerprints in this journal.
+A missing ID returns zeros. Omitting the option preserves whole-journal counts.
+The response retains its three count fields and does not echo the supplied ID;
+keep the query context when storing a summary.
+
+Python callers can use `delivery_summary(path, event_id=identifier)`. Validation
+uses the existing 1..200-character header-compatible event-ID rule before journal
+access. CR/LF, unsupported values and excessive lengths are refused with the
+existing exit-2 diagnostic behavior. SQL-like text is treated as a literal ID.
+The filter adds no receipt interpretation, HTTP request, resend, schema change,
+mutation or new reconstruction check. Counts still describe receipt presence,
+and the existing read/locking limitations remain.
+[Filtered-count observations](maintenance/2026-12-07-summary-event.md).

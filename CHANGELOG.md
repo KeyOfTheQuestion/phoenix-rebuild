@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-07 · Summarize attempts for one event
+
+- Journal summaries accept `--event-id ID`, validate it before database access and count all matching attempts through a bound predicate. Missing IDs return zeros; receipt-presence and uncertainty semantics remain. [Verification record](docs/maintenance/2026-12-07-summary-event.md).
+
 ## 2026-12-06 · Count local receipt presence
 
 - `delivery-journal-summary --journal FILE` counts all attempts, saved receipts and unconfirmed rows through one read-only statement. Counts preserve outcome uncertainty and do not trigger delivery. [Verification record](docs/maintenance/2026-12-06-journal-summary.md).

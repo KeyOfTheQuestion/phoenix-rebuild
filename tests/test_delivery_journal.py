@@ -256,3 +256,49 @@ os._exit(0)
         self.assertEqual({p.name: p.read_bytes() for p in self.path.parent.iterdir()}, before)
         self.assertEqual(self.source_state["requests"], [])
         self.assertEqual(self.destination_state["requests"], [])
+
+    def test_J13_summary_event_filter_counts_sparse_and_large_cohorts_with_literal_ids(self):
+        metadata = {"started_at": "synthetic-start", "event_id": "other-event",
+                    "source_sha256": "0" * 64, "destination_sha256": "1" * 64, "worker_sha256": "2" * 64}
+        identifiers = [journal.start_attempt(self.path, metadata) for _ in range(137)]
+        target = "synthetic' OR 1=1 --"
+        oldest = sorted(identifiers)[:3]
+        with journal.database(self.path) as connection, connection:
+            connection.executemany("UPDATE delivery_attempts SET event_id = ? WHERE id = ?",
+                                   [(target, identifier) for identifier in oldest])
+        journal.finish_attempt(self.path, oldest[0], {"status": "delivery-unknown", "attempts": 1})
+        self.assertTrue(all(row["event_id"] != target for row in journal.delivery_history(self.path, 100)))
+        before = {p.name: p.read_bytes() for p in self.path.parent.iterdir()}
+        self.assertEqual(journal.delivery_summary(self.path, event_id=target), {"total": 3, "finished": 1, "unconfirmed": 2})
+        self.assertEqual(journal.delivery_summary(self.path, event_id="other-event"), {"total": 134, "finished": 0, "unconfirmed": 134})
+        self.assertEqual(journal.delivery_summary(self.path, event_id="absent-event"), {"total": 0, "finished": 0, "unconfirmed": 0})
+        self.assertEqual(journal.delivery_summary(self.path), {"total": 137, "finished": 1, "unconfirmed": 136})
+        result = subprocess.run([sys.executable, "-m", "phoenix", "delivery-journal-summary", "--journal", str(self.path),
+                                 "--event-id", target], cwd=Path(__file__).resolve().parents[1],
+                                capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {"kind": "local-delivery-journal-summary", "total": 3,
+                                                    "finished": 1, "unconfirmed": 2})
+        self.assertNotIn(target, result.stdout + result.stderr)
+        self.assertNotIn(str(self.path), result.stdout + result.stderr)
+        self.assertEqual({p.name: p.read_bytes() for p in self.path.parent.iterdir()}, before)
+        self.assertEqual(self.source_state["requests"], [])
+        self.assertEqual(self.destination_state["requests"], [])
+
+    def test_J14_summary_event_validation_precedes_database_and_does_not_echo_inputs(self):
+        with patch.object(journal, "database", side_effect=AssertionError("Database must not open")):
+            for event_id in ("", "x" * 201, 1, True, "synthetic-private\r\nevent"):
+                with self.subTest(event_id=event_id):
+                    with self.assertRaises(journal.JournalError) as caught:
+                        journal.delivery_summary(self.path, event_id=event_id)
+                    self.assertNotIn("synthetic-private", str(caught.exception))
+        result = subprocess.run([sys.executable, "-m", "phoenix", "delivery-journal-summary", "--journal", str(self.path),
+                                 "--event-id", "synthetic-private\r\nevent"], cwd=Path(__file__).resolve().parents[1],
+                                capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, "")
+        self.assertNotIn("synthetic-private", result.stderr)
+        self.assertNotIn(str(self.path), result.stderr)
+        self.assertFalse(self.path.exists())
+        self.assertEqual(self.source_state["requests"], [])
+        self.assertEqual(self.destination_state["requests"], [])

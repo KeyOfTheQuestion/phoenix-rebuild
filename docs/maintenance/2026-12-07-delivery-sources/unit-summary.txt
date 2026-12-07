@@ -1,0 +1,7 @@
+test_J13_summary_event_filter_counts_sparse_and_large_cohorts_with_literal_ids (test_delivery_journal.JournalTests) ... ok
+test_J14_summary_event_validation_precedes_database_and_does_not_echo_inputs (test_delivery_journal.JournalTests) ... ok
+
+----------------------------------------------------------------------
+Ran 209 tests in 78.441s
+
+OK

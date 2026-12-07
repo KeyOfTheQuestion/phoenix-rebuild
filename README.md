@@ -228,7 +228,8 @@ attempt falls beyond the first history page. [Receipt lookup and exit codes](doc
 
 Use `delivery-journal-summary --journal ./deliveries.sqlite3` for read-only
 whole-journal counts of `total`, `unconfirmed` and `finished` attempts, including
-rows beyond the first page. `finished` counts saved receipts regardless of outcome;
+rows beyond the first page. Add `--event-id ID` to count only matching stored event IDs.
+`finished` counts saved receipts regardless of outcome;
 `unconfirmed` remains uncertain. [Count receipt presence](docs/delivery.md#summarize-local-receipt-presence).
 
 Use `delivery-history --journal ./deliveries.sqlite3 --state unconfirmed` to

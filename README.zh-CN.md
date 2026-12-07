@@ -176,7 +176,8 @@ ID、指纹和过滤后的回执，不保存令牌、URL 或正文。目前是�
 [收据查询与退出码](docs/delivery.md#look-up-a-delivery-receipt)。
 
 用 `delivery-journal-summary --journal ./deliveries.sqlite3` 只读统计整份日志的
-`total`、`unconfirmed` 和 `finished` 数量，包含分页之外的记录。`finished` 仅表示
+`total`、`unconfirmed` 和 `finished` 数量，包含分页之外的记录。增加 `--event-id ID`
+可只汇总该事件 ID 的记录。`finished` 仅表示
 已保存回执，涵盖各种结果；`unconfirmed` 仍是不确定状态。
 [汇总回执保存状态](docs/delivery.md#summarize-local-receipt-presence)。
 
