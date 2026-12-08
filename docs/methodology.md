@@ -613,3 +613,14 @@ both its saved event's counts and a nonmatching ID. Counts remain local receipt
 presence observations, with no success inference, resend or AI ledger entry.
 [Command semantics](delivery.md#summarize-one-stored-event-id),
 [verification](maintenance/2026-12-07-summary-event.md).
+
+## Source-scoped journal counts · 2026-12-08
+
+The journal summary accepts the exact inbox origin used during delivery.
+It validates the origin before database access and binds its fingerprint in
+the existing read-only aggregate. The event ID and source filters intersect,
+which lets an operator distinguish identical event IDs from different inbox
+services. The synthetic journal controls cover source-only and combined counts,
+trailing-slash differences, missing matches, malformed origins and the actual
+CLI. The AI-backed delivery fixture checks the source of its saved receipt.
+[Verification record](maintenance/2026-12-08-summary-source.md).

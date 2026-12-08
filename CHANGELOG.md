@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-08 · Summarize attempts by source
+
+- Journal summaries accept `--source ORIGIN`, alone or with `--event-id ID`. They use the same exact origin fingerprint as history filtering. [Verification record](docs/maintenance/2026-12-08-summary-source.md).
+
 ## 2026-12-07 · Summarize attempts for one event
 
 - Journal summaries accept `--event-id ID`, validate it before database access and count all matching attempts through a bound predicate. Missing IDs return zeros; receipt-presence and uncertainty semantics remain. [Verification record](docs/maintenance/2026-12-07-summary-event.md).

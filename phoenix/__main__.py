@@ -48,6 +48,7 @@ def main():
     summary = commands.add_parser("delivery-journal-summary", help="Count local attempts by receipt presence without delivering or changing the journal")
     summary.add_argument("--journal", required=True)
     summary.add_argument("--event-id", help="Count attempts for one exact stored event ID")
+    summary.add_argument("--source", help="Count attempts for the fingerprint of the exact inbox origin")
     history_index = commands.add_parser("delivery-journal-index", help="Explicitly add the history order index to an existing journal")
     history_index.add_argument("--journal", required=True)
     history_index.add_argument("--dry-run", action="store_true", help="Inspect index readiness without writing or acquiring the writer lock")
@@ -109,7 +110,7 @@ def main():
     if args.command == "delivery-journal-summary":
         from .delivery_journal import JournalError, delivery_summary
         try:
-            report = delivery_summary(args.journal, event_id=args.event_id)
+            report = delivery_summary(args.journal, event_id=args.event_id, source=args.source)
         except JournalError as error:
             print("Delivery journal summary refused: " + str(error), file=sys.stderr)
             return 2

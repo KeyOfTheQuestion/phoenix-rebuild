@@ -483,13 +483,12 @@ It can include an active worker, an interrupted attempt, or a request accepted
 by a receiver whose final receipt could not be committed. It never authorizes
 a resend. Later calls can observe new attempts or receipt finalization.
 
-The command reads no receiver or source URL, sends no HTTP request, and performs
-no journal creation, indexing, mutation or recovery. Legacy unindexed journals
+The command reads stored journal counts through SQLite. A supplied source
+origin is only used to compute the filter fingerprint. Legacy unindexed journals
 remain supported. Missing, unrelated, unsupported or WAL files retain the
 existing refusal behavior; exit 2 prints a diagnostic without echoing the path.
-The counts have no state/source/receiver filters. Counting can scan the
-journal and hold a read lock until the statement ends; the existing one-second
-SQLite lock wait is not an overall execution-time guarantee.
+Counting can scan the journal and hold a read lock until the statement ends.
+SQLite uses a one-second lock wait. The scan itself can take longer.
 [Observations and limits](maintenance/2026-12-06-journal-summary.md).
 
 ### Summarize one stored event ID
@@ -500,8 +499,8 @@ python3 -m phoenix delivery-journal-summary --journal ./deliveries.sqlite3 --eve
 
 The optional event predicate is bound before the single aggregation statement
 returns its counts. It uses the exact stored ID without trimming or case
-normalization, across all source and receiver fingerprints in this journal.
-A missing ID returns zeros. Omitting the option preserves whole-journal counts.
+normalization. For a specific inbox origin, combine it with `--source ORIGIN`.
+A nonmatching ID returns zeros. With neither filter, the summary covers all rows.
 The response retains its three count fields and does not echo the supplied ID;
 keep the query context when storing a summary.
 
@@ -513,3 +512,21 @@ The filter adds no receipt interpretation, HTTP request, resend, schema change,
 mutation or new reconstruction check. Counts still describe receipt presence,
 and the existing read/locking limitations remain.
 [Filtered-count observations](maintenance/2026-12-07-summary-event.md).
+
+### Summarize attempts from one inbox origin
+
+```sh
+python3 -m phoenix delivery-journal-summary --journal ./deliveries.sqlite3 \
+  --source http://127.0.0.1:8787 --event-id EVENT_ID
+```
+
+Use `--source ORIGIN` alone for counts across that inbox service, or add
+`--event-id` to narrow the same query to one stored event ID. The command uses
+the same origin validation and exact SHA-256 fingerprint as history filtering.
+Match the original source string, including its trailing slash if supplied.
+No matching rows yields three zero counts. The command reports receipt
+presence for committed rows in a single read statement.
+
+Python callers can use `delivery_summary(path, source=origin, event_id=identifier)`.
+Invalid origins are refused before SQLite access. The response contains counts
+and the report kind. [Verification record](maintenance/2026-12-08-summary-source.md).

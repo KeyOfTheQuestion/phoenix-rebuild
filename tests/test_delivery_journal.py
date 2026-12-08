@@ -302,3 +302,49 @@ os._exit(0)
         self.assertFalse(self.path.exists())
         self.assertEqual(self.source_state["requests"], [])
         self.assertEqual(self.destination_state["requests"], [])
+
+    def test_J15_summary_source_distinguishes_the_same_event_across_exact_origins(self):
+        metadata = {"started_at": "synthetic-start", "event_id": "shared",
+                    "destination_sha256": "1" * 64, "worker_sha256": "2" * 64}
+        origin = "http://127.0.0.1:8787"
+        for source, event_id, finished in ((origin, "shared", True), (origin, "shared", False),
+                                          (origin, "other", True), (origin + "/", "shared", False),
+                                          ("http://127.0.0.1:8788", "shared", True)):
+            identifier = journal.start_attempt(self.path, dict(
+                metadata, event_id=event_id, source_sha256=hashlib.sha256(source.encode("ascii")).hexdigest()))
+            if finished:
+                journal.finish_attempt(self.path, identifier, {"status": "delivery-unknown", "attempts": 1})
+        before = {p.name: p.read_bytes() for p in self.path.parent.iterdir()}
+        self.assertEqual(journal.delivery_summary(self.path, source=origin), {"total": 3, "finished": 2, "unconfirmed": 1})
+        expected = {"total": 2, "finished": 1, "unconfirmed": 1}
+        self.assertEqual(journal.delivery_summary(self.path, event_id="shared", source=origin), expected)
+        self.assertEqual(journal.delivery_summary(self.path, event_id="shared", source=origin + "/"),
+                         {"total": 1, "finished": 0, "unconfirmed": 1})
+        self.assertEqual(journal.delivery_summary(self.path, source="http://127.0.0.1:8789"),
+                         {"total": 0, "finished": 0, "unconfirmed": 0})
+        command = [sys.executable, "-m", "phoenix", "delivery-journal-summary",
+                   "--journal", str(self.path), "--event-id", "shared", "--source"]
+        result = subprocess.run(command + [origin], cwd=Path(__file__).resolve().parents[1],
+                                capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {"kind": "local-delivery-journal-summary", **expected})
+        self.assertNotIn(origin, result.stdout + result.stderr)
+        invalid = "http://127.0.0.1:synthetic-private/"
+        result = subprocess.run(command + [invalid], cwd=Path(__file__).resolve().parents[1],
+                                capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, "")
+        self.assertNotIn("synthetic-private", result.stderr)
+        self.assertNotIn(str(self.path), result.stderr)
+        self.assertEqual({p.name: p.read_bytes() for p in self.path.parent.iterdir()}, before)
+        self.assertEqual(self.source_state["requests"], [])
+        self.assertEqual(self.destination_state["requests"], [])
+
+    def test_J16_summary_source_validation_precedes_database_access(self):
+        with patch.object(journal, "database", side_effect=AssertionError("Database must not open")):
+            for invalid in ("", 1, True, "http://localhost:8787", "https://127.0.0.1:8787",
+                            "http://127.0.0.1:8787/path", "http://127.0.0.1:8787/?key=value",
+                            "http://127.0.0.1:8787/#fragment", "http://127.0.0.1:synthetic-private/"):
+                with self.subTest(source=invalid), self.assertRaisesRegex(journal.JournalError, "source"):
+                    journal.delivery_summary(self.path, source=invalid)
+        self.assertFalse(self.path.exists())
