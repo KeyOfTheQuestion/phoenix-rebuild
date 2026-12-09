@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-09 · Summarize attempts by receiver
+
+- Journal summaries accept `--destination URL` alongside event and source filters. Different paths or query strings yield distinct fingerprints. [Verification record](docs/maintenance/2026-12-09-summary-destination.md).
+
 ## 2026-12-08 · Summarize attempts by source
 
 - Journal summaries accept `--source ORIGIN`, alone or with `--event-id ID`. They use the same exact origin fingerprint as history filtering. [Verification record](docs/maintenance/2026-12-08-summary-source.md).

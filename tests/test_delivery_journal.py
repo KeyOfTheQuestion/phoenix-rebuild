@@ -348,3 +348,58 @@ os._exit(0)
                 with self.subTest(source=invalid), self.assertRaisesRegex(journal.JournalError, "source"):
                     journal.delivery_summary(self.path, source=invalid)
         self.assertFalse(self.path.exists())
+
+    def test_J17_summary_destination_intersects_event_and_source(self):
+        origin = self.source
+        receiver = self.destination + "/receive?key=synthetic"
+        metadata = {"started_at": "synthetic-start", "worker_sha256": "2" * 64}
+        rows = (
+            (receiver, origin, "shared", "rejected"),
+            (receiver, origin, "shared", None),
+            (receiver, origin, "other", "delivery-unknown"),
+            (receiver, origin + "/", "shared", None),
+            (receiver + "-other", origin, "shared", "delivered"),
+            (self.destination + "/other?key=synthetic", origin, "shared", "delivered"),
+        )
+        for destination, source, event_id, status in rows:
+            identifier = journal.start_attempt(self.path, dict(
+                metadata, event_id=event_id,
+                destination_sha256=hashlib.sha256(destination.encode("ascii")).hexdigest(),
+                source_sha256=hashlib.sha256(source.encode("ascii")).hexdigest()))
+            if status is not None:
+                journal.finish_attempt(self.path, identifier, {"status": status, "attempts": 1})
+        before = {p.name: p.read_bytes() for p in self.path.parent.iterdir()}
+        self.assertEqual(journal.delivery_summary(self.path, destination=receiver),
+                         {"total": 4, "finished": 2, "unconfirmed": 2})
+        expected = {"total": 2, "finished": 1, "unconfirmed": 1}
+        self.assertEqual(journal.delivery_summary(self.path, destination=receiver,
+                                                  event_id="shared", source=origin), expected)
+        self.assertEqual(journal.delivery_summary(self.path, destination=self.destination),
+                         {"total": 0, "finished": 0, "unconfirmed": 0})
+        command = [sys.executable, "-m", "phoenix", "delivery-journal-summary",
+                   "--journal", str(self.path), "--event-id", "shared",
+                   "--source", origin, "--destination", receiver]
+        result = subprocess.run(command, cwd=Path(__file__).resolve().parents[1],
+                                capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {"kind": "local-delivery-journal-summary", **expected})
+        self.assertNotIn(receiver, result.stdout + result.stderr)
+        self.assertEqual({p.name: p.read_bytes() for p in self.path.parent.iterdir()}, before)
+        self.assertEqual(self.source_state["requests"], [])
+        self.assertEqual(self.destination_state["requests"], [])
+
+    def test_J18_summary_destination_validation_precedes_database_access(self):
+        private = "http://127.0.0.1:8787/#synthetic-private"
+        with patch.object(journal, "database", side_effect=AssertionError("Database must not open")):
+            for invalid in ("", 1, True, "http://localhost:8787", "https://127.0.0.1:8787", private):
+                with self.subTest(destination=invalid), self.assertRaisesRegex(journal.JournalError, "destination"):
+                    journal.delivery_summary(self.path, destination=invalid)
+        result = subprocess.run([sys.executable, "-m", "phoenix", "delivery-journal-summary",
+                                 "--journal", str(self.path), "--destination", private],
+                                cwd=Path(__file__).resolve().parents[1], capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("destination URL", result.stderr)
+        self.assertNotIn(private, result.stderr)
+        self.assertNotIn(str(self.path), result.stderr)
+        self.assertFalse(self.path.exists())

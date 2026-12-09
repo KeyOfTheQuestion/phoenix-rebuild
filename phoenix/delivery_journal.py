@@ -193,6 +193,14 @@ def _source_fingerprint(source):
     return hashlib.sha256(source.encode("ascii")).hexdigest()
 
 
+def _destination_fingerprint(destination):
+    try:
+        endpoint(destination)
+    except DeliveryError:
+        raise JournalError("Invalid delivery history destination URL") from None
+    return hashlib.sha256(destination.encode("ascii")).hexdigest()
+
+
 def delivery_history_page(path, limit=20, cursor=None, *, state=None, event_id=None, destination=None, source=None):
     if type(limit) is not int or not 1 <= limit <= 100:
         raise JournalError("History limit must be an integer from 1 to 100")
@@ -213,12 +221,8 @@ def delivery_history_page(path, limit=20, cursor=None, *, state=None, event_id=N
         filters.append("source_sha256 = ?")
         parameters.append(_source_fingerprint(source))
     if destination is not None:
-        try:
-            endpoint(destination)
-        except DeliveryError:
-            raise JournalError("Invalid delivery history destination URL") from None
         filters.append("destination_sha256 = ?")
-        parameters.append(hashlib.sha256(destination.encode("ascii")).hexdigest())
+        parameters.append(_destination_fingerprint(destination))
     if state == "unconfirmed":
         filters.append("receipt_json IS NULL")
     elif state == "finished":
@@ -242,8 +246,8 @@ def delivery_history(path, limit=20):
     return delivery_history_page(path, limit)["attempts"]
 
 
-def delivery_summary(path, *, event_id=None, source=None):
-    """Count committed receipt presence, optionally by exact event ID and source."""
+def delivery_summary(path, *, event_id=None, source=None, destination=None):
+    """Count committed receipt presence for matching event, source and receiver."""
     if event_id is not None and not valid_event_id(event_id):
         raise JournalError("Use an event ID of 1..200 printable header characters")
     filters = []
@@ -254,6 +258,9 @@ def delivery_summary(path, *, event_id=None, source=None):
     if source is not None:
         filters.append("source_sha256 = ?")
         parameters.append(_source_fingerprint(source))
+    if destination is not None:
+        filters.append("destination_sha256 = ?")
+        parameters.append(_destination_fingerprint(destination))
     clause = " WHERE " + " AND ".join(filters) if filters else ""
     with database(path, readonly=True) as connection:
         row = connection.execute("SELECT COUNT(*) AS total, COUNT(receipt_json) AS finished FROM delivery_attempts" + clause,

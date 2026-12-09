@@ -483,8 +483,8 @@ It can include an active worker, an interrupted attempt, or a request accepted
 by a receiver whose final receipt could not be committed. It never authorizes
 a resend. Later calls can observe new attempts or receipt finalization.
 
-The command reads stored journal counts through SQLite. A supplied source
-origin is only used to compute the filter fingerprint. Legacy unindexed journals
+The command reads stored journal counts through SQLite. It uses any supplied
+source origin or receiver URL to compute a filter fingerprint. Legacy unindexed journals
 remain supported. Missing, unrelated, unsupported or WAL files retain the
 existing refusal behavior; exit 2 prints a diagnostic without echoing the path.
 Counting can scan the journal and hold a read lock until the statement ends.
@@ -500,7 +500,7 @@ python3 -m phoenix delivery-journal-summary --journal ./deliveries.sqlite3 --eve
 The optional event predicate is bound before the single aggregation statement
 returns its counts. It uses the exact stored ID without trimming or case
 normalization. For a specific inbox origin, combine it with `--source ORIGIN`.
-A nonmatching ID returns zeros. With neither filter, the summary covers all rows.
+A nonmatching ID returns zeros. With no filters, the summary covers all rows.
 The response retains its three count fields and does not echo the supplied ID;
 keep the query context when storing a summary.
 
@@ -530,3 +530,18 @@ presence for committed rows in a single read statement.
 Python callers can use `delivery_summary(path, source=origin, event_id=identifier)`.
 Invalid origins are refused before SQLite access. The response contains counts
 and the report kind. [Verification record](maintenance/2026-12-08-summary-source.md).
+
+### Summarize attempts to one receiver URL
+
+```sh
+python3 -m phoenix delivery-journal-summary --journal ./deliveries.sqlite3 \
+  --destination 'http://127.0.0.1:8790/receive?channel=demo' --event-id EVENT_ID
+```
+
+Use the exact URL supplied at delivery time, including its path and query string.
+The command validates the loopback URL before opening SQLite and uses the same
+SHA-256 fingerprint as `delivery-history`. Every supplied filter must match.
+The command returns three zero counts when no rows match. It neither contacts
+the receiver nor prints its URL. Python callers can use
+`delivery_summary(path, destination=url, event_id=identifier, source=origin)`.
+[Verification record](maintenance/2026-12-09-summary-destination.md).

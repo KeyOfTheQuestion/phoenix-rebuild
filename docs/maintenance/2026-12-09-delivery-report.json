@@ -1,0 +1,506 @@
+{
+  "checks": [
+    {
+      "duration_ms": 772.79,
+      "id": "D01",
+      "passed": true,
+      "title": "delivers the actual inbox body and selected headers"
+    },
+    {
+      "duration_ms": 335.54,
+      "id": "D02",
+      "passed": true,
+      "title": "redirects are reported without following them"
+    },
+    {
+      "duration_ms": 183.76,
+      "id": "D03",
+      "passed": true,
+      "title": "receiver failure is one attempt"
+    },
+    {
+      "duration_ms": 1145.97,
+      "id": "D04",
+      "passed": true,
+      "title": "invalid source events never start delivery"
+    },
+    {
+      "duration_ms": 13.22,
+      "id": "D05",
+      "passed": true,
+      "title": "invalid addresses credentials and deadlines refuse before network"
+    },
+    {
+      "duration_ms": 177.96,
+      "id": "D06",
+      "passed": true,
+      "title": "source credentials and unselected headers are not forwarded"
+    },
+    {
+      "duration_ms": 812.42,
+      "id": "D07",
+      "passed": true,
+      "title": "deadline after post keeps the outcome unknown"
+    },
+    {
+      "duration_ms": 420.46,
+      "id": "D08",
+      "passed": true,
+      "title": "slow drip source is bounded by the overall deadline"
+    },
+    {
+      "duration_ms": 192.72,
+      "id": "D09",
+      "passed": true,
+      "title": "receiver response capture is capped"
+    },
+    {
+      "duration_ms": 355.84,
+      "id": "D10",
+      "passed": true,
+      "title": "cli uses the token environment and truthful exit codes"
+    },
+    {
+      "duration_ms": 365.68,
+      "id": "D11",
+      "passed": true,
+      "title": "empty and maximum utf8 bodies arrive exactly"
+    },
+    {
+      "duration_ms": 13.63,
+      "id": "D12",
+      "passed": true,
+      "title": "inconsistent or partial worker messages keep receipts truthful"
+    },
+    {
+      "duration_ms": 190.47,
+      "id": "D13",
+      "passed": true,
+      "title": "pinned digest blocks a self consistent source change"
+    },
+    {
+      "duration_ms": 23.59,
+      "id": "D14",
+      "passed": true,
+      "title": "invalid expected digest refuses before io"
+    },
+    {
+      "duration_ms": 354.51,
+      "id": "D15",
+      "passed": true,
+      "title": "cli dry run checks source and policy without posting"
+    },
+    {
+      "duration_ms": 12.81,
+      "id": "D16",
+      "passed": true,
+      "title": "dry run worker completion cannot claim delivery or skip body checks"
+    },
+    {
+      "duration_ms": 623.87,
+      "id": "J01",
+      "passed": true,
+      "title": "final receipts are private redacted and persistent"
+    },
+    {
+      "duration_ms": 16.12,
+      "id": "J02",
+      "passed": true,
+      "title": "unavailable or unrelated journal refuses before http"
+    },
+    {
+      "duration_ms": 385.29,
+      "id": "J03",
+      "passed": true,
+      "title": "history is bounded read only and never delivers"
+    },
+    {
+      "duration_ms": 229.42,
+      "id": "J04",
+      "passed": true,
+      "title": "killed client retains unconfirmed attempt without retry"
+    },
+    {
+      "duration_ms": 595.7,
+      "id": "J05",
+      "passed": true,
+      "title": "concurrent clients retain distinct attempts"
+    },
+    {
+      "duration_ms": 1277.13,
+      "id": "J06",
+      "passed": true,
+      "title": "failed final commit keeps http outcome and unconfirmed row"
+    },
+    {
+      "duration_ms": 376.11,
+      "id": "J07",
+      "passed": true,
+      "title": "simultaneous first use publishes only initialized database"
+    },
+    {
+      "duration_ms": 56.67,
+      "id": "J08",
+      "passed": true,
+      "title": "refusing unrelated hot database preserves recovery files"
+    },
+    {
+      "duration_ms": 181.59,
+      "id": "J09",
+      "passed": true,
+      "title": "wal history refuses without creating sidecars"
+    },
+    {
+      "duration_ms": 79.29,
+      "id": "J10",
+      "passed": true,
+      "title": "summary counts all rows and receipt presence without delivery or writes"
+    },
+    {
+      "duration_ms": 246.88,
+      "id": "J11",
+      "passed": true,
+      "title": "summary refuses missing unrelated and wal journals without changes"
+    },
+    {
+      "duration_ms": 70.04,
+      "id": "J12",
+      "passed": true,
+      "title": "summary and cli observe committed counts while writer is pending"
+    },
+    {
+      "duration_ms": 133.86,
+      "id": "J13",
+      "passed": true,
+      "title": "summary event filter counts sparse and large cohorts with literal ids"
+    },
+    {
+      "duration_ms": 79.3,
+      "id": "J14",
+      "passed": true,
+      "title": "summary event validation precedes database and does not echo inputs"
+    },
+    {
+      "duration_ms": 136.24,
+      "id": "J15",
+      "passed": true,
+      "title": "summary source distinguishes the same event across exact origins"
+    },
+    {
+      "duration_ms": 14.58,
+      "id": "J16",
+      "passed": true,
+      "title": "summary source validation precedes database access"
+    },
+    {
+      "duration_ms": 80.4,
+      "id": "J17",
+      "passed": true,
+      "title": "summary destination intersects event and source"
+    },
+    {
+      "duration_ms": 67.94,
+      "id": "J18",
+      "passed": true,
+      "title": "summary destination validation precedes database access"
+    },
+    {
+      "duration_ms": 181.49,
+      "id": "K01",
+      "passed": true,
+      "title": "exact approved destination delivers and binds final journal"
+    },
+    {
+      "duration_ms": 27.4,
+      "id": "K02",
+      "passed": true,
+      "title": "near matches refuse before http or journal creation"
+    },
+    {
+      "duration_ms": 13.68,
+      "id": "K03",
+      "passed": true,
+      "title": "entire policy schema is strict"
+    },
+    {
+      "duration_ms": 187.21,
+      "id": "K04",
+      "passed": true,
+      "title": "byte and entry limits are enforced at boundaries"
+    },
+    {
+      "duration_ms": 180.17,
+      "id": "K05",
+      "passed": true,
+      "title": "policy is captured once and edits apply to next invocation"
+    },
+    {
+      "duration_ms": 1156.91,
+      "id": "K06",
+      "passed": true,
+      "title": "policy hash survives rejection source error and unknown delivery"
+    },
+    {
+      "duration_ms": 186.67,
+      "id": "K07",
+      "passed": true,
+      "title": "cli enforces policy and redacts refusals"
+    },
+    {
+      "duration_ms": 13.91,
+      "id": "K08",
+      "passed": true,
+      "title": "unavailable and nonregular files refuse before http"
+    },
+    {
+      "duration_ms": 67.78,
+      "id": "K09",
+      "passed": true,
+      "title": "repeated nonregular refusals release file descriptors"
+    },
+    {
+      "duration_ms": 5.17,
+      "id": "H01",
+      "passed": true,
+      "title": "traverses more than one hundred rows without mutation"
+    },
+    {
+      "duration_ms": 2.72,
+      "id": "H02",
+      "passed": true,
+      "title": "equal timestamps use the id tie breaker"
+    },
+    {
+      "duration_ms": 3.21,
+      "id": "H03",
+      "passed": true,
+      "title": "newer insert does not shift the continuation"
+    },
+    {
+      "duration_ms": 2.94,
+      "id": "H04",
+      "passed": true,
+      "title": "finalization can update receipts without changing order"
+    },
+    {
+      "duration_ms": 3.02,
+      "id": "H05",
+      "passed": true,
+      "title": "invalid cursors refuse before opening a missing journal"
+    },
+    {
+      "duration_ms": 3.42,
+      "id": "H06",
+      "passed": true,
+      "title": "empty and exact terminal pages have no cursor"
+    },
+    {
+      "duration_ms": 8.78,
+      "id": "H07",
+      "passed": true,
+      "title": "cli continues and redacts invalid cursor diagnostics"
+    },
+    {
+      "duration_ms": 2.83,
+      "id": "H08",
+      "passed": true,
+      "title": "legacy list api and unsigned seek positions remain read only"
+    },
+    {
+      "duration_ms": 2.57,
+      "id": "H09",
+      "passed": true,
+      "title": "lookup finds an attempt beyond the first page"
+    },
+    {
+      "duration_ms": 0.39,
+      "id": "H10",
+      "passed": true,
+      "title": "lookup validates before opening the journal"
+    },
+    {
+      "duration_ms": 9.1,
+      "id": "H11",
+      "passed": true,
+      "title": "receipt cli distinguishes found missing and invalid ids"
+    },
+    {
+      "duration_ms": 3.77,
+      "id": "H12",
+      "passed": true,
+      "title": "state filter applies before the page limit"
+    },
+    {
+      "duration_ms": 7.01,
+      "id": "H13",
+      "passed": true,
+      "title": "cli state filter observes finalization between pages"
+    },
+    {
+      "duration_ms": 0.4,
+      "id": "H14",
+      "passed": true,
+      "title": "unknown state refuses before journal access"
+    },
+    {
+      "duration_ms": 3.75,
+      "id": "H15",
+      "passed": true,
+      "title": "event filter finds sparse exact matches"
+    },
+    {
+      "duration_ms": 11.05,
+      "id": "H16",
+      "passed": true,
+      "title": "cli combines event and state across pages"
+    },
+    {
+      "duration_ms": 2.43,
+      "id": "H17",
+      "passed": true,
+      "title": "invalid event ids refuse before journal access"
+    },
+    {
+      "duration_ms": 13.05,
+      "id": "H18",
+      "passed": true,
+      "title": "destination filter combines exact match state and cursor"
+    },
+    {
+      "duration_ms": 4.05,
+      "id": "H19",
+      "passed": true,
+      "title": "invalid destination refuses without journal access or url echo"
+    },
+    {
+      "duration_ms": 4.77,
+      "id": "H20",
+      "passed": true,
+      "title": "source filter finds sparse matches with other filters"
+    },
+    {
+      "duration_ms": 0.69,
+      "id": "H21",
+      "passed": true,
+      "title": "invalid source refuses before journal access without echo"
+    },
+    {
+      "duration_ms": 172.74,
+      "id": "H22",
+      "passed": true,
+      "title": "cli source filter continues matching finished receipts"
+    },
+    {
+      "duration_ms": 4.51,
+      "id": "H23",
+      "passed": true,
+      "title": "new journal pages do not need a temporary order sort"
+    },
+    {
+      "duration_ms": 4.75,
+      "id": "H24",
+      "passed": true,
+      "title": "legacy journal without the order index stays readable and writable"
+    },
+    {
+      "duration_ms": 4.54,
+      "id": "H25",
+      "passed": true,
+      "title": "explicit index upgrade preserves legacy rows and receipts"
+    },
+    {
+      "duration_ms": 7.47,
+      "id": "H26",
+      "passed": true,
+      "title": "index upgrade is idempotent and serializes concurrent requests"
+    },
+    {
+      "duration_ms": 9.49,
+      "id": "H27",
+      "passed": true,
+      "title": "conflicting index definitions are refused without replacement"
+    },
+    {
+      "duration_ms": 130.74,
+      "id": "H28",
+      "passed": true,
+      "title": "index cli reports created and existing without echoing the path"
+    },
+    {
+      "duration_ms": 4.63,
+      "id": "H29",
+      "passed": true,
+      "title": "index upgrade never creates or changes an unrelated database"
+    },
+    {
+      "duration_ms": 2191.21,
+      "id": "H30",
+      "passed": true,
+      "title": "busy index upgrade rolls back before reporting success"
+    },
+    {
+      "duration_ms": 4.39,
+      "id": "H31",
+      "passed": true,
+      "title": "index dry run plans creation without writing"
+    },
+    {
+      "duration_ms": 125.44,
+      "id": "H32",
+      "passed": true,
+      "title": "index dry run cli distinguishes missing and present indexes"
+    },
+    {
+      "duration_ms": 9.09,
+      "id": "H33",
+      "passed": true,
+      "title": "index dry run distinguishes colliding schema names"
+    },
+    {
+      "duration_ms": 2.61,
+      "id": "H34",
+      "passed": true,
+      "title": "index dry run does not request the reserved write lock"
+    },
+    {
+      "duration_ms": 0.46,
+      "id": "H35",
+      "passed": true,
+      "title": "index dry run validates mode and never creates a missing journal"
+    },
+    {
+      "duration_ms": 252.59,
+      "id": "H36",
+      "passed": true,
+      "title": "existing index name is ascii case insensitive"
+    }
+  ],
+  "execution_runtime": {
+    "python_implementation": "CPython",
+    "python_version": "3.9.6",
+    "sqlite_version": "3.43.2"
+  },
+  "inbox_ai_run_id": "20261209T022951Z-692fa4",
+  "kind": "loopback-delivery-verification",
+  "passed": 79,
+  "public_ledger_changed": false,
+  "schema_version": 1,
+  "scope": "current checkout; source HTTP, delivery dry run, body digest precondition, loopback POST, protocol faults, filtered journal pages, event/source/destination-filtered receipt-presence summary, explicit history-index maintenance and readonly preview, receipt lookup and captured destination policy; synthetic data",
+  "source_sha256": {
+    "checks.py": "439e3e58c6e36b7686889b93f89f00ded100cfaeef1e091855bafaa47d1e38a5",
+    "cli.py": "5798274077f20bb6f63dd1a5d1b314d814333dad0c218511de90a1959a3bfe94",
+    "delivery.py": "058d8025051cd27281194167edd878c163244ce61dd930dc5c5bf302b59a7a73",
+    "history_checks.py": "58a51e5aa8ac09e92ae3ad066e9789dceb55797e63f720b3943cb71310fb9e08",
+    "http_helper.py": "494d66e9c3e66b33596ebb0ba55e68d3db32347bc1e658c3bc1f0a87f3ebe0b1",
+    "inbox.py": "bd2e26dacaaf4cfc392ac582d97bf1a7b098db2f57daa0dd8380394f3e987a92",
+    "journal.py": "f1247d91821b3f040d66ceda2db937e42c54cb90ac99a48a223fd2f647e9658d",
+    "journal_checks.py": "4e88525ab7298a166d8b11eb11ab9a84a3baa298861a2ef316fa6041e83fab80",
+    "policy.py": "21d0c07c0b6da7db1b7a3cb0df6cdc3c0217b5dbeeefd846d97140dcc7fbd244",
+    "policy_checks.py": "81cb6980ca145da87f76760dda4fb71abaaa1eefcf2a109282629870b553b194",
+    "records.py": "ffd8cb2e5d8542a461a3cd80f2b0f77f1c890ee5745b05e4f6e016d00fa7740b",
+    "runner.py": "0086e8dd7387833d7d429be7d716dbb7cf34ee2a7a09da95c326671b6553fe18"
+  },
+  "started_at": "2026-12-09T02:30:11.679983+00:00",
+  "status": "passed",
+  "total": 79
+}

@@ -624,3 +624,12 @@ services. The synthetic journal controls cover source-only and combined counts,
 trailing-slash differences, missing matches, malformed origins and the actual
 CLI. The AI-backed delivery fixture checks the source of its saved receipt.
 [Verification record](maintenance/2026-12-08-summary-source.md).
+
+## Receiver-scoped journal counts · 2026-12-09
+
+The summary validates the receiver URL and binds its exact fingerprint in
+the same read-only aggregate as event and source. The controls distinguish
+receiver paths and query strings, count saved rejected and unknown outcomes
+as finished, and check invalid input before SQLite access. The delivery smoke
+suite exercises the combined query against a receipt from a loopback POST.
+[Verification record](maintenance/2026-12-09-summary-destination.md).

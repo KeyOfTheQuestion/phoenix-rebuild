@@ -177,8 +177,9 @@ ID、指纹和过滤后的回执，不保存令牌、URL 或正文。目前是�
 
 用 `delivery-journal-summary --journal ./deliveries.sqlite3` 只读统计整份日志的
 `total`、`unconfirmed` 和 `finished` 数量，包含分页之外的记录。
-可用 `--event-id ID`、`--source ORIGIN` 或两者组合，按事件 ID 和精确来源地址汇总。`finished` 仅表示
-已保存回执，涵盖各种结果；`unconfirmed` 仍是不确定状态。
+可用 `--event-id ID`、`--source ORIGIN` 和 `--destination URL` 按精确的事件 ID、
+收件箱来源或接收端 URL 筛选，条件可组合。`finished` 统计所有已保存的回执。
+`unconfirmed` 仍是不确定状态。
 [汇总回执保存状态](docs/delivery.md#summarize-local-receipt-presence)。
 
 用 `delivery-history --journal ./deliveries.sqlite3 --state unconfirmed` 查看
