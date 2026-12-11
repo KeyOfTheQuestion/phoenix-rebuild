@@ -633,3 +633,13 @@ receiver paths and query strings, count saved rejected and unknown outcomes
 as finished, and check invalid input before SQLite access. The delivery smoke
 suite exercises the combined query against a receipt from a loopback POST.
 [Verification record](maintenance/2026-12-09-summary-destination.md).
+
+## Time-scoped journal counts · 2026-12-11
+
+The summary normalizes supplied UTC bounds to the format Phoenix records for
+attempt start times and binds them in the existing read-only aggregate. The
+lower bound is inclusive and the upper bound is exclusive. Controls cover
+whole seconds, microsecond boundaries, equal bounds, a combined event filter,
+invalid ranges and the CLI. Receipt presence reflects the committed journal
+at read time.
+[Verification record](maintenance/2026-12-11-summary-time.md).

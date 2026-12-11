@@ -232,6 +232,8 @@ rows beyond the first page. Combine `--event-id ID`, `--source ORIGIN` and
 `--destination URL` as needed to count attempts for an exact event, inbox
 origin or receiver URL. `finished` counts saved receipts regardless of outcome.
 `unconfirmed` remains uncertain. [Count receipt presence](docs/delivery.md#summarize-local-receipt-presence).
+Use `--since UTC` and `--until UTC` to count attempts by start time, including
+the lower bound and excluding the upper bound. [Filter by start time](docs/delivery.md#summarize-attempts-by-start-time).
 
 Use `delivery-history --journal ./deliveries.sqlite3 --state unconfirmed` to
 find attempts awaiting a saved receipt. Use `--state finished` to view attempts

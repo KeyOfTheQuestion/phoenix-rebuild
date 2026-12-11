@@ -1,5 +1,6 @@
 """Local attempt history. Unconfirmed records never authorize another POST."""
 from contextlib import contextmanager
+from datetime import datetime
 import base64
 import binascii
 import hashlib
@@ -246,10 +247,34 @@ def delivery_history(path, limit=20):
     return delivery_history_page(path, limit)["attempts"]
 
 
-def delivery_summary(path, *, event_id=None, source=None, destination=None):
-    """Count committed receipt presence for matching event, source and receiver."""
+def _summary_time_bound(value):
+    if value is None:
+        return None
+    message = "Use a UTC summary timestamp in YYYY-MM-DDTHH:MM:SS[.ffffff]Z or +00:00 format"
+    if not isinstance(value, str):
+        raise JournalError(message)
+    match = re.fullmatch(r"([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})"
+                         r"(?:\.([0-9]{1,6}))?(?:Z|\+00:00)", value)
+    if match is None:
+        raise JournalError(message)
+    stamp, fraction = match.groups()
+    if fraction is not None:
+        stamp += "." + fraction.ljust(6, "0")
+    try:
+        # Use the same string format as the stored UTC start times for SQLite comparisons.
+        return datetime.fromisoformat(stamp + "+00:00").isoformat()
+    except ValueError:
+        raise JournalError(message) from None
+
+
+def delivery_summary(path, *, event_id=None, source=None, destination=None, since=None, until=None):
+    """Count committed receipt presence with an optional half-open start-time window."""
     if event_id is not None and not valid_event_id(event_id):
         raise JournalError("Use an event ID of 1..200 printable header characters")
+    since = _summary_time_bound(since)
+    until = _summary_time_bound(until)
+    if since is not None and until is not None and since > until:
+        raise JournalError("The summary start must be no later than its end")
     filters = []
     parameters = []
     if event_id is not None:
@@ -261,6 +286,12 @@ def delivery_summary(path, *, event_id=None, source=None, destination=None):
     if destination is not None:
         filters.append("destination_sha256 = ?")
         parameters.append(_destination_fingerprint(destination))
+    if since is not None:
+        filters.append("started_at >= ?")
+        parameters.append(since)
+    if until is not None:
+        filters.append("started_at < ?")
+        parameters.append(until)
     clause = " WHERE " + " AND ".join(filters) if filters else ""
     with database(path, readonly=True) as connection:
         row = connection.execute("SELECT COUNT(*) AS total, COUNT(receipt_json) AS finished FROM delivery_attempts" + clause,

@@ -181,6 +181,8 @@ ID、指纹和过滤后的回执，不保存令牌、URL 或正文。目前是�
 收件箱来源或接收端 URL 筛选，条件可组合。`finished` 统计所有已保存的回执。
 `unconfirmed` 仍是不确定状态。
 [汇总回执保存状态](docs/delivery.md#summarize-local-receipt-presence)。
+用 `--since UTC` 和 `--until UTC` 按投递开始时间筛选，包含起点，排除终点。
+[按开始时间汇总](docs/delivery.md#summarize-attempts-by-start-time)。
 
 用 `delivery-history --journal ./deliveries.sqlite3 --state unconfirmed` 查看
 尚未保存最终回执的投递，用 `--state finished` 查看已保存结果的投递。

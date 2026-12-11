@@ -403,3 +403,56 @@ os._exit(0)
         self.assertNotIn(private, result.stderr)
         self.assertNotIn(str(self.path), result.stderr)
         self.assertFalse(self.path.exists())
+
+    def test_J19_summary_timestamp_window_includes_start_and_excludes_end(self):
+        metadata = {"event_id": "shared", "source_sha256": "0" * 64,
+                    "destination_sha256": "1" * 64, "worker_sha256": "2" * 64}
+        rows = (
+            ("2026-12-10T23:59:59.999999+00:00", "shared", True),
+            ("2026-12-11T00:00:00+00:00", "shared", True),
+            ("2026-12-11T00:00:00.099999+00:00", "shared", False),
+            ("2026-12-11T00:00:00.099999+00:00", "other", False),
+            ("2026-12-11T00:00:00.100000+00:00", "shared", True),
+        )
+        for started_at, event_id, finished in rows:
+            identifier = journal.start_attempt(self.path, dict(metadata, started_at=started_at, event_id=event_id))
+            if finished:
+                journal.finish_attempt(self.path, identifier, {"status": "rejected", "attempts": 1})
+        before = {p.name: p.read_bytes() for p in self.path.parent.iterdir()}
+        since = "2026-12-11T00:00:00.000Z"
+        until = "2026-12-11T00:00:00.1+00:00"
+        expected = {"total": 2, "finished": 1, "unconfirmed": 1}
+        self.assertEqual(journal.delivery_summary(self.path, since=since, until=until, event_id="shared"), expected)
+        self.assertEqual(journal.delivery_summary(self.path, since=since), {"total": 4, "finished": 2, "unconfirmed": 2})
+        self.assertEqual(journal.delivery_summary(self.path, until=until), {"total": 4, "finished": 2, "unconfirmed": 2})
+        self.assertEqual(journal.delivery_summary(self.path, since=since, until="2026-12-11T00:00:00+00:00"),
+                         {"total": 0, "finished": 0, "unconfirmed": 0})
+        result = subprocess.run([sys.executable, "-m", "phoenix", "delivery-journal-summary", "--journal", str(self.path),
+                                 "--since", since, "--until", until, "--event-id", "shared"],
+                                cwd=Path(__file__).resolve().parents[1], capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {"kind": "local-delivery-journal-summary", **expected})
+        self.assertEqual({p.name: p.read_bytes() for p in self.path.parent.iterdir()}, before)
+        self.assertEqual(self.source_state["requests"], [])
+        self.assertEqual(self.destination_state["requests"], [])
+
+    def test_J20_summary_timestamp_validation_precedes_database_access(self):
+        with patch.object(journal, "database", side_effect=AssertionError("Database must not open")):
+            for invalid in (True, 1, "", "2026-12-11", "2026-12-11T00:00:00",
+                            "2026-12-11T00:00:00+08:00", "2026-12-11T00:00:00.1234567Z",
+                            "2026-02-30T00:00:00Z", "2026-12-11T00:00:60Z"):
+                with self.subTest(bound=invalid), self.assertRaisesRegex(journal.JournalError, "UTC"):
+                    journal.delivery_summary(self.path, since=invalid)
+            with self.assertRaisesRegex(journal.JournalError, "later"):
+                journal.delivery_summary(self.path, since="2026-12-11T00:00:00.000001Z",
+                                         until="2026-12-11T00:00:00Z")
+        private = "synthetic-private-filter"
+        result = subprocess.run([sys.executable, "-m", "phoenix", "delivery-journal-summary", "--journal", str(self.path),
+                                 "--until", private], cwd=Path(__file__).resolve().parents[1],
+                                capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("UTC", result.stderr)
+        self.assertNotIn(private, result.stderr)
+        self.assertNotIn(str(self.path), result.stderr)
+        self.assertFalse(self.path.exists())

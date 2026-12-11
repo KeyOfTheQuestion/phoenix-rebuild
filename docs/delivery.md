@@ -545,3 +545,23 @@ The command returns three zero counts when no rows match. It neither contacts
 the receiver nor prints its URL. Python callers can use
 `delivery_summary(path, destination=url, event_id=identifier, source=origin)`.
 [Verification record](maintenance/2026-12-09-summary-destination.md).
+
+### Summarize attempts by start time
+
+```sh
+python3 -m phoenix delivery-journal-summary --journal ./deliveries.sqlite3 \
+  --since 2026-12-11T00:00:00Z --until 2026-12-12T00:00:00Z
+```
+
+Use either bound on its own or combine both with any event, source or receiver
+filter. `--since` includes attempts that started at the given instant.
+`--until` excludes attempts starting at or after it. Use UTC timestamps with
+seconds, an optional fraction of one to six digits, and either `Z` or `+00:00`.
+The command refuses invalid timestamps and reversed ranges before reading the
+journal. Equal bounds yield zero counts. Adjacent windows can share a boundary
+without counting the same attempt twice.
+
+The query selects attempts by their recorded start time and counts their
+receipts as of the read. Python callers can use
+`delivery_summary(path, since=start, until=end)`.
+[Verification record](maintenance/2026-12-11-summary-time.md).

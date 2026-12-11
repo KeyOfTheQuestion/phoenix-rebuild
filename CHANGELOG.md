@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-11 · Summarize attempts by start time
+
+- Journal summaries accept `--since UTC` and `--until UTC` and combine them with event, source and receiver filters. [Verification record](docs/maintenance/2026-12-11-summary-time.md).
+
 ## 2026-12-09 · Summarize attempts by receiver
 
 - Journal summaries accept `--destination URL` alongside event and source filters. Different paths or query strings yield distinct fingerprints. [Verification record](docs/maintenance/2026-12-09-summary-destination.md).

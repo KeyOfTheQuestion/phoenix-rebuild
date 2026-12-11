@@ -50,6 +50,8 @@ def main():
     summary.add_argument("--event-id", help="Count attempts for one exact stored event ID")
     summary.add_argument("--source", help="Count attempts for the fingerprint of the exact inbox origin")
     summary.add_argument("--destination", help="Count attempts for the fingerprint of the exact receiver URL")
+    summary.add_argument("--since", help="Include attempts started at or after this UTC timestamp")
+    summary.add_argument("--until", help="Include attempts started before this UTC timestamp")
     history_index = commands.add_parser("delivery-journal-index", help="Explicitly add the history order index to an existing journal")
     history_index.add_argument("--journal", required=True)
     history_index.add_argument("--dry-run", action="store_true", help="Inspect index readiness without writing or acquiring the writer lock")
@@ -112,7 +114,7 @@ def main():
         from .delivery_journal import JournalError, delivery_summary
         try:
             report = delivery_summary(args.journal, event_id=args.event_id, source=args.source,
-                                      destination=args.destination)
+                                      destination=args.destination, since=args.since, until=args.until)
         except JournalError as error:
             print("Delivery journal summary refused: " + str(error), file=sys.stderr)
             return 2
