@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-12 · Page through attempts by start time
+
+- Delivery history accepts the same `--since UTC` and `--until UTC` bounds as the journal summary. Repeat the time range on continuation pages. [Verification record](docs/maintenance/2026-12-12-history-time.md).
+
 ## 2026-12-11 · Summarize attempts by start time
 
 - Journal summaries accept `--since UTC` and `--until UTC` and combine them with event, source and receiver filters. [Verification record](docs/maintenance/2026-12-11-summary-time.md).

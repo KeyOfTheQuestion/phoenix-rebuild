@@ -1,5 +1,54 @@
 [
   {
+    "id": "20261212T023550Z-fd5a93",
+    "kind": "ai-rebuild",
+    "status": "passed",
+    "started_at": "2026-12-12T02:35:48.366036+00:00",
+    "passed": 32,
+    "total": 32,
+    "duration_seconds": 2.184,
+    "candidate_sha256": "52c270cca07f5d0954a204725503b394554ae58c3b98bce6e0763755fff3953e",
+    "human_interventions": 0,
+    "usage": {
+      "input_tokens": 25955,
+      "cached_input_tokens": 0,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 3991,
+      "reasoning_output_tokens": 152
+    },
+    "cost_usd": null,
+    "provenance": {
+      "generator": "codex-cli",
+      "version": "codex-cli 0.166.0",
+      "model": null,
+      "model_selection": "clean CLI default",
+      "user_configuration_loaded": false,
+      "attempt": 1,
+      "usage": {
+        "input_tokens": 25955,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 3991,
+        "reasoning_output_tokens": 152
+      },
+      "requested_verification": "local-subprocess",
+      "observed_tool_calls": 0,
+      "generation_seconds": 91.965,
+      "context_boundary": "fresh-directory, prompt-enforced; not a hostile-agent sandbox"
+    },
+    "predecessor_sha256": "e2b2f0485fd8ebccee134abe2aea93c35046bfb5e25d75ac287ad16442da22d3",
+    "compatibility_fixture": null,
+    "generation_seconds": 91.965,
+    "contract_id": "002",
+    "contract_version": "2.0.0",
+    "verifier_profile": "retention-ai-v1",
+    "execution_runtime": {
+      "python_implementation": "CPython",
+      "python_version": "3.9.6",
+      "sqlite_version": "3.43.2"
+    }
+  },
+  {
     "id": "20261211T023034Z-342e49",
     "kind": "ai-rebuild",
     "status": "passed",

@@ -89,6 +89,8 @@
    intersect the exact receiver URL fingerprint with any event and source filters.
    [Time-scoped receipt counts 2026-12-11](maintenance/2026-12-11-summary-time.md)
    count attempts by recorded start time across adjacent UTC windows.
+   [Time-scoped history pages 2026-12-12](maintenance/2026-12-12-history-time.md)
+   page through individual attempts in the same UTC windows.
    Delivery to other hosts, a policy for those
    destinations and a durable outbox remain follow-ups before webhook replay.
 9. [Runtime observations implemented 2026-11-02; installed-runtime matrix

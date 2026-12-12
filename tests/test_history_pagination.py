@@ -729,3 +729,54 @@ class HistoryPageTests(unittest.TestCase):
                     with self.assertRaisesRegex(journal.JournalError, "index definition"):
                         journal.index_delivery_history(self.path, dry_run=preview)
                     self.assertEqual(self.path.read_bytes(), invalid)
+
+    def test_H37_time_window_preserves_tie_order_and_cursor_filtering(self):
+        self.seed(6)
+        with journal.database(self.path) as connection, connection:
+            connection.execute("UPDATE delivery_attempts SET started_at = ? WHERE id IN (?, ?)",
+                               ("2026-11-01T00:00:03.500000+00:00", "%032x" % 3, "%032x" % 4))
+            connection.execute("UPDATE delivery_attempts SET started_at = ? WHERE id = ?",
+                               ("2026-11-01T00:00:04.500000+00:00", "%032x" % 6))
+            connection.execute("DROP INDEX delivery_attempts_history")
+        for n in (1, 2, 3, 4, 5):
+            journal.finish_attempt(self.path, "%032x" % n, {"status": "rejected", "attempts": 1})
+        before = self.path.read_bytes()
+        since, until = "2026-11-01T00:00:02Z", "2026-11-01T00:00:05.0+00:00"
+        filters = {"since": since, "until": until, "state": "finished"}
+        first = journal.delivery_history_page(self.path, 1, **filters)
+        self.assertEqual([row["id"] for row in first["attempts"]], ["%032x" % 4])
+        self.assertIsNotNone(first["next_cursor"])
+        command = [sys.executable, "-m", "phoenix", "delivery-history", "--journal", str(self.path),
+                   "--limit", "2", "--since", since, "--until", until, "--state", "finished",
+                   "--cursor", first["next_cursor"]]
+        result = subprocess.run(command, cwd=Path(__file__).resolve().parents[1],
+                                capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        last = json.loads(result.stdout)
+        self.assertEqual(last["kind"], "local-delivery-history")
+        self.assertEqual([row["id"] for row in last["attempts"]], ["%032x" % 3, "%032x" % 2])
+        self.assertIsNone(last["next_cursor"])
+        self.assertEqual(journal.delivery_history_page(self.path, since=since, until=since),
+                         {"attempts": [], "next_cursor": None})
+        self.assertEqual([row["id"] for row in journal.delivery_history_page(self.path, since=until)["attempts"]],
+                         ["%032x" % 5])
+        self.assertEqual(self.path.read_bytes(), before)
+        self.assertEqual({p.name for p in self.path.parent.iterdir()}, {self.path.name})
+
+    def test_H38_invalid_time_window_refuses_before_opening_journal(self):
+        private = "synthetic-private-bound"
+        with patch.object(journal, "database", side_effect=AssertionError("Database opened")):
+            with self.assertRaisesRegex(journal.JournalError, "later"):
+                journal.delivery_history_page(self.path, since="2026-11-01T00:00:01Z",
+                                              until="2026-11-01T00:00:00Z")
+            with self.assertRaisesRegex(journal.JournalError, "UTC"):
+                journal.delivery_history_page(self.path, until=private)
+        result = subprocess.run([sys.executable, "-m", "phoenix", "delivery-history", "--journal", str(self.path),
+                                 "--until", private], cwd=Path(__file__).resolve().parents[1],
+                                capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("UTC", result.stderr)
+        self.assertNotIn(private, result.stderr)
+        self.assertNotIn(str(self.path), result.stderr)
+        self.assertFalse(self.path.exists())

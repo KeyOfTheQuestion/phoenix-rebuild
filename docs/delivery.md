@@ -464,6 +464,23 @@ IDs contain 32 lowercase hexadecimal characters. Validation precedes journal
 access. Python callers can use `delivery_attempt(path, identifier)` to retrieve
 the record or `None`. Both entry points use read-only access.
 
+## Filter delivery history by start time
+
+```sh
+python3 -m phoenix delivery-history --journal ./deliveries.sqlite3 --limit 20 \
+  --since 2026-12-12T00:00:00Z --until 2026-12-13T00:00:00Z --state finished
+```
+
+Use either UTC bound or both. `--since` includes the start and `--until`
+excludes the end. History accepts the same timestamp format as the
+[journal summary](#summarize-attempts-by-start-time). Repeat the same bounds
+and other filters when continuing with `--cursor`. The cursor records a
+position by timestamp and ID, and each page reads the journal independently.
+Invalid or reversed bounds are refused before opening the journal. Equal
+bounds return an empty page. Python callers can pass `since` and `until`
+to `delivery_history_page`.
+[Verification record](maintenance/2026-12-12-history-time.md).
+
 ## Summarize local receipt presence
 
 ```sh

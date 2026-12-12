@@ -3,7 +3,7 @@ const zh = {
   recordFilters:'筛选实验记录',outcomeFilter:'按结果筛选',allOutcomes:'全部结果',
   contractFilter:'按契约筛选',allContracts:'全部契约',contract001:'契约 001',contract002:'契约 002',
   passedOutcome:'通过',failedOutcome:'验收未通过',generationFailedOutcome:'生成失败',verificationErrorOutcome:'验收环境错误',
-  maintenanceNote:'2026-12-11 投递汇总支持用 --since 和 --until 按 UTC 开始时间筛选。本次 AI 重建通过 32/32，v2 数据交接通过 8/8。<a href="?run=20261211T023034Z-342e49">查看重建证据 ↗</a>',
+  maintenanceNote:'2026-12-12 投递历史支持按汇总使用的 UTC 开始时间范围分页查看明细。本次 AI 重建通过 32/32，v2 数据交接通过 8/8。<a href="?run=20261212T023550Z-fd5a93">查看重建证据 ↗</a>',
   navNotebook:'实验记录',navContract:'公开规格',eyebrow:'一场公开的软件实验 · 编号 001',
   headline:'同一份规格。<br><em>重新诞生。</em>',intro:'保留规格，从没有实现代码的新目录开始，让 AI 再造一次后端。然后验证：原来的数据，还能不能用。',
   inspect:'查看验收证据',run:'复制复现命令 ⌘',footnote:'每次尝试都会留下记录。失败的重建，同样公开。',

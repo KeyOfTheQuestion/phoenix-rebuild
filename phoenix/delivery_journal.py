@@ -202,7 +202,8 @@ def _destination_fingerprint(destination):
     return hashlib.sha256(destination.encode("ascii")).hexdigest()
 
 
-def delivery_history_page(path, limit=20, cursor=None, *, state=None, event_id=None, destination=None, source=None):
+def delivery_history_page(path, limit=20, cursor=None, *, state=None, event_id=None, destination=None, source=None,
+                          since=None, until=None):
     if type(limit) is not int or not 1 <= limit <= 100:
         raise JournalError("History limit must be an integer from 1 to 100")
     if state not in (None, "unconfirmed", "finished"):
@@ -212,6 +213,7 @@ def delivery_history_page(path, limit=20, cursor=None, *, state=None, event_id=N
     position = decode_history_cursor(cursor) if cursor is not None else None
     filters = []
     parameters = []
+    _add_time_filters(filters, parameters, since, until)
     if position is not None:
         filters.append("(started_at, id) < (?, ?)")
         parameters.extend(position)
@@ -247,10 +249,10 @@ def delivery_history(path, limit=20):
     return delivery_history_page(path, limit)["attempts"]
 
 
-def _summary_time_bound(value):
+def _time_bound(value):
     if value is None:
         return None
-    message = "Use a UTC summary timestamp in YYYY-MM-DDTHH:MM:SS[.ffffff]Z or +00:00 format"
+    message = "Use a UTC timestamp in YYYY-MM-DDTHH:MM:SS[.ffffff]Z or +00:00 format"
     if not isinstance(value, str):
         raise JournalError(message)
     match = re.fullmatch(r"([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})"
@@ -267,16 +269,26 @@ def _summary_time_bound(value):
         raise JournalError(message) from None
 
 
+def _add_time_filters(filters, parameters, since, until):
+    since = _time_bound(since)
+    until = _time_bound(until)
+    if since is not None and until is not None and since > until:
+        raise JournalError("The start must be no later than the end")
+    if since is not None:
+        filters.append("started_at >= ?")
+        parameters.append(since)
+    if until is not None:
+        filters.append("started_at < ?")
+        parameters.append(until)
+
+
 def delivery_summary(path, *, event_id=None, source=None, destination=None, since=None, until=None):
     """Count committed receipt presence with an optional half-open start-time window."""
     if event_id is not None and not valid_event_id(event_id):
         raise JournalError("Use an event ID of 1..200 printable header characters")
-    since = _summary_time_bound(since)
-    until = _summary_time_bound(until)
-    if since is not None and until is not None and since > until:
-        raise JournalError("The summary start must be no later than its end")
     filters = []
     parameters = []
+    _add_time_filters(filters, parameters, since, until)
     if event_id is not None:
         filters.append("event_id = ?")
         parameters.append(event_id)
@@ -286,12 +298,6 @@ def delivery_summary(path, *, event_id=None, source=None, destination=None, sinc
     if destination is not None:
         filters.append("destination_sha256 = ?")
         parameters.append(_destination_fingerprint(destination))
-    if since is not None:
-        filters.append("started_at >= ?")
-        parameters.append(since)
-    if until is not None:
-        filters.append("started_at < ?")
-        parameters.append(until)
     clause = " WHERE " + " AND ".join(filters) if filters else ""
     with database(path, readonly=True) as connection:
         row = connection.execute("SELECT COUNT(*) AS total, COUNT(receipt_json) AS finished FROM delivery_attempts" + clause,

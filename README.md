@@ -256,6 +256,10 @@ origin string used for delivery, including any trailing slash. Combine it with
 the state and receiver filters and repeat them when following `next_cursor`.
 [Filter by source origin](docs/delivery.md#filter-delivery-history-by-source-origin).
 
+Use `delivery-history --since UTC --until UTC` to page through attempts in
+the same start-time window as a journal summary. Repeat the bounds when
+following `next_cursor`. [Filter by start time](docs/delivery.md#filter-delivery-history-by-start-time).
+
 New delivery journals include an index for the history time/ID ordering.
 Existing journals remain readable and writable without an automatic index
 upgrade. Filtered queries may still scan rows; this is no latency guarantee.

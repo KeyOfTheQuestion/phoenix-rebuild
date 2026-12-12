@@ -174,6 +174,8 @@ class DeliveryTests(DeliveryFixture, unittest.TestCase):
                 self.assertEqual(page["attempts"][0]["receipt"]["destination_policy_sha256"], approved["destination_policy_sha256"])
                 self.assertEqual(page["attempts"][0]["receipt"]["expected_body_sha256"], expected)
                 self.assertIsNone(page["next_cursor"])
+                started_at = page["attempts"][0]["started_at"]
+                self.assertEqual(delivery_history_page(Path(temporary) / "attempts.sqlite3", since=started_at), page)
                 self.assertEqual(delivery_summary(Path(temporary) / "attempts.sqlite3"),
                                  {"total": 1, "finished": 1, "unconfirmed": 0})
                 self.assertEqual(delivery_summary(Path(temporary) / "attempts.sqlite3", event_id=identifier),
@@ -181,7 +183,7 @@ class DeliveryTests(DeliveryFixture, unittest.TestCase):
                 self.assertEqual(delivery_summary(Path(temporary) / "attempts.sqlite3", event_id=identifier,
                                                   source="http://127.0.0.1:%s" % subject.port,
                                                   destination=self.destination + "/approved",
-                                                  since=page["attempts"][0]["started_at"]),
+                                                  since=started_at),
                                  {"total": 1, "finished": 1, "unconfirmed": 0})
                 missing = "synthetic-nonmatching" if identifier != "synthetic-nonmatching" else "another-nonmatching"
                 self.assertEqual(delivery_summary(Path(temporary) / "attempts.sqlite3", event_id=missing),

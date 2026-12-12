@@ -643,3 +643,12 @@ whole seconds, microsecond boundaries, equal bounds, a combined event filter,
 invalid ranges and the CLI. Receipt presence reflects the committed journal
 at read time.
 [Verification record](maintenance/2026-12-11-summary-time.md).
+
+## Time-scoped history pages · 2026-12-12
+
+History uses the same UTC timestamp validation and half-open range predicates
+as the journal summary. Page limits apply after the time, state and cursor
+predicates. The cursor retains its time and ID format. The controls cross a
+timestamp tie on an unindexed journal and refuse invalid ranges before any
+database access.
+[Verification record](maintenance/2026-12-12-history-time.md).

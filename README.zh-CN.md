@@ -202,6 +202,9 @@ ID、指纹和过滤后的回执，不保存令牌、URL 或正文。目前是�
 末尾斜线。可与状态、接收端组合筛选，通过 `next_cursor` 翻页时保留全部条件。
 [按来源服务筛选](docs/delivery.md#filter-delivery-history-by-source-origin)。
 
+用 `delivery-history --since UTC --until UTC` 分页查看汇总所用时段内的投递明细。
+通过 `next_cursor` 翻页时请保留时间范围。[按开始时间筛选](docs/delivery.md#filter-delivery-history-by-start-time)。
+
 新建投递日志包含历史记录时间／ID 排序索引。旧日志仍可读写，不会自动补建索引。
 组合筛选仍可能扫描多条记录，不承诺查询时延。
 [索引检查记录](docs/maintenance/2026-11-25-history-index.md)。
