@@ -108,6 +108,8 @@
     bundles remain outside the AI ledger and replay from validated temporary
     copies. This fixture is local only; the existing 32-check reconstruction
     still starts from a v1 predecessor ([method and evidence](maintenance/2026-11-06-v2-continuity.md)).
+    [Continuity manifest pin 2026-12-13](maintenance/2026-12-13-continuity-manifest-pin.md)
+    binds replay to exact manifest bytes before reading archived payloads.
 11. [Done 2026-11-05] Extend the existing preflight/failure-preservation behavior
     to Docker acceptance during contract-002 generation. The adapter supplies
     the full frozen `retention-ai-v1` package, preserves failures without host

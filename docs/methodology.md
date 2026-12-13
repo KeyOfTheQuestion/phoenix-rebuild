@@ -652,3 +652,13 @@ predicates. The cursor retains its time and ID format. The controls cross a
 timestamp tie on an unindexed journal and refuse invalid ranges before any
 database access.
 [Verification record](maintenance/2026-12-12-history-time.md).
+
+## Bind v2 continuity replay to manifest bytes · 2026-12-13
+
+An optional SHA-256 precondition requires the exact captured manifest before
+reading the report or executable payloads. Replay parses those same manifest
+bytes, verifies the file set, artifact hashes and report bindings, and records
+the observed digest in the fresh result. A previously trusted digest can
+distinguish otherwise valid bundles, including a JSON reformat. The replay
+still runs trusted local copies under normal user permissions.
+[Verification record](maintenance/2026-12-13-continuity-manifest-pin.md).

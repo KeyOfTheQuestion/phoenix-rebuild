@@ -25,6 +25,8 @@ def main():
     continuity.add_argument("--output-dir", help="Save a separate frozen continuity bundle in a new directory")
     handoff_replay = commands.add_parser("replay-continuity", help="Validate and replay a trusted frozen v2 continuity bundle")
     handoff_replay.add_argument("directory")
+    handoff_replay.add_argument("--expect-manifest-sha256",
+                                help="Require this exact manifest SHA-256 before reading bundle payloads")
     inspection = commands.add_parser("inspect-checkpoint", help="Check local checkpoint hashes without executing or publishing code")
     inspection.add_argument("directory")
     inspection.add_argument("--expect-manifest-sha256", help="Require the exact manifest SHA-256 before reading checkpoint payloads")
@@ -158,7 +160,7 @@ def main():
             if args.command == "verify-continuity":
                 report = verify_continuity(args.candidate, args.predecessor, args.output_dir)
             else:
-                report = replay_continuity(args.directory)
+                report = replay_continuity(args.directory, expected_manifest_sha256=args.expect_manifest_sha256)
         except (EvidenceError, OSError) as error:
             print("Continuity verification refused: " + str(error), file=sys.stderr)
             return 2

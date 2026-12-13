@@ -234,6 +234,25 @@ They make no model calls and add no AI ledger rows. The eight checks do not repl
 or extend the existing 32-check reconstruction/migration fixture, which continues
 to require a v1 predecessor. See the [fixture, evidence and limits](maintenance/2026-11-06-v2-continuity.md).
 
+### Pin a continuity bundle
+
+Record the SHA-256 of `manifest.json` from a trusted copy. For example, run
+`LC_ALL=C shasum -a 256 path/to/trusted-bundle/manifest.json` and keep the first field.
+Supply that previously recorded value to replay:
+
+```sh
+python3 -m phoenix replay-continuity path/to/bundle --expect-manifest-sha256 DIGEST
+```
+
+Replay requires 64 lowercase hexadecimal characters when a pin is supplied.
+Invalid input or a mismatch exits 2 before reading the bundle's report and
+source bytes. A match still requires all artifact hashes,
+report bindings and profile checks. Replay reports `manifest_sha256` for the
+captured bytes with or without a pin. Reformatting the JSON changes that
+fingerprint. The digest identifies the manifest bytes, and the operator still
+decides which bundle to trust.
+[Verification record](maintenance/2026-12-13-continuity-manifest-pin.md).
+
 
 ## Explicit loopback delivery
 

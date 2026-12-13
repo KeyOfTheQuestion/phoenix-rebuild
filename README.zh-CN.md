@@ -113,6 +113,9 @@ python3 -m phoenix replay-continuity path/to/new-continuity-bundle
 
 延续性测试先通过 HTTP 在 v2 上一实现中创建数据，再检查启用、明确禁用及较长保留期限的策略，切换实现和重启后的正文、请求头、时间戳、令牌及幂等状态，以及显式限量清理和过期键重用。仅在停止服务时通过 SQLite 回填合成测试事件的时间，不声称真实等待过保留期限。两个命令都在本地执行可信代码，不调用模型。可选的 `--output-dir` 会将候选、上一实现、契约、验收器及 HTTP 辅助模块这五份冻结输入，连同报告和文件清单保存到新目录，不写入 AI 记录。复验先核对文件指纹、类别／配置及源码绑定，再执行临时副本。详见[测试样本、证据与边界](docs/maintenance/2026-11-06-v2-continuity.md)。
 
+复验报告包含清单的 SHA-256。可用 `--expect-manifest-sha256 DIGEST`
+要求清单与从可信副本预先记录的指纹完全一致。[固定数据交接证据包](docs/setup.md#pin-a-continuity-bundle)。
+
 运行时会影响结果：10 月 30 日的 AI 候选在 Python 3.14 上通过 19/19，但在 Python 3.9 的补充复验中，因空查询字符串的解析差异失败了 2 项。两次实际观察及未经修改的候选源码均保留在[跨版本失败记录](docs/maintenance/2026-10-30-retention-container.md#cross-runtime-failure-discovered-by-ci)中。一次归档通过不代表已覆盖所有受支持的 Python 版本。
 
 新的验收与复验结果包含 `execution_runtime`，记录实际 Python 实现／版本和 SQLite 库版本。网页显示这些版本；旧报告缺少信息时明确显示“未记录”。复验测量本次运行时，保留原始报告。要检查 Python 最低支持版本，可用已安装的 Python 3.9 解释器执行完整命令，例如 `python3.9 -m phoenix rebuild --attempts 2 --timeout 300`。候选及上一实现使用同一解释器；Codex CLI 的默认模型策略不变。详见[运行时证据及范围](docs/maintenance/2026-11-02-runtime-evidence.md)。

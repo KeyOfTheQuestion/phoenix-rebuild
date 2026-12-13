@@ -227,6 +227,33 @@ class ContinuityTests(unittest.TestCase):
                 manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
                 self.assert_replay_refused(directory, marker)
 
+    def test_manifest_pin_rejects_reformatted_manifest_before_payload_reads(self):
+        directory = self.bundle()
+        manifest = directory / "manifest.json"
+        old_digest = hashlib.sha256(manifest.read_bytes()).hexdigest()
+        manifest.write_text(json.dumps(json.loads(manifest.read_bytes())), encoding="utf-8")
+        new_bytes = manifest.read_bytes()
+        new_digest = hashlib.sha256(new_bytes).hexdigest()
+        self.assertNotEqual(old_digest, new_digest)
+        with patch.object(Path, "read_bytes", autospec=True, return_value=new_bytes) as read, \
+                patch.object(self.continuity, "run_captured", side_effect=AssertionError("Archived code ran")):
+            with self.assertRaisesRegex(self.continuity.EvidenceError, "expected digest"):
+                self.continuity.replay_continuity(directory, expected_manifest_sha256=old_digest)
+        read.assert_called_once_with(manifest)
+        status, output, errors = self.command("replay-continuity", str(directory), "--expect-manifest-sha256", old_digest)
+        self.assertEqual(status, 2)
+        self.assertEqual(output, "")
+        self.assertIn("expected digest", errors)
+        (directory / "server.py").write_bytes(b"# synthetic mismatch\n")
+        with self.assertRaisesRegex(self.continuity.EvidenceError, "digest mismatch"):
+            self.continuity.replay_continuity(directory, expected_manifest_sha256=new_digest)
+
+    def test_manifest_pin_validates_format_before_directory_access(self):
+        with patch.object(Path, "is_symlink", side_effect=AssertionError("Directory inspected")):
+            for invalid in ("", "A" * 64, "0" * 63, "0" * 65, True):
+                with self.subTest(pin=invalid), self.assertRaisesRegex(self.continuity.EvidenceError, "64 lowercase"):
+                    self.continuity.replay_continuity(self.root / "missing", expected_manifest_sha256=invalid)
+
     def test_directory_and_artifact_symlinks_refuse_before_archived_execution(self):
         for name in (None,) + tuple(sorted(ARTIFACTS | {"manifest.json"})):
             with self.subTest(link=name or "bundle directory"):
@@ -266,9 +293,14 @@ class ContinuityTests(unittest.TestCase):
                                                "--predecessor", str(REFERENCE), "--output-dir", str(directory))
         self.assertEqual(status, 0, errors)
         self.assertEqual(json.loads(output)["passed"], 8)
-        status, output, errors = self.command("replay-continuity", str(directory))
+        before = {p.name: p.read_bytes() for p in directory.iterdir()}
+        expected_digest = hashlib.sha256(before["manifest.json"]).hexdigest()
+        status, output, errors = self.command("replay-continuity", str(directory),
+                                              "--expect-manifest-sha256", expected_digest)
         self.assertEqual(status, 0, errors)
         self.assertEqual(json.loads(output)["total"], 8)
+        self.assertEqual(json.loads(output)["manifest_sha256"], expected_digest)
+        self.assertEqual({p.name: p.read_bytes() for p in directory.iterdir()}, before)
         status, output, errors = self.command("verify-continuity", "--candidate", str(REFERENCE),
                                                "--predecessor", str(V1_REFERENCE))
         self.assertEqual(status, 1, errors)

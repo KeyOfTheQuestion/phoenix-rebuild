@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-13 · Pin a continuity replay bundle
+
+- `replay-continuity` accepts `--expect-manifest-sha256` and reports the captured manifest fingerprint. [Verification record](docs/maintenance/2026-12-13-continuity-manifest-pin.md).
+
 ## 2026-12-12 · Page through attempts by start time
 
 - Delivery history accepts the same `--since UTC` and `--until UTC` bounds as the journal summary. Repeat the time range on continuation pages. [Verification record](docs/maintenance/2026-12-12-history-time.md).

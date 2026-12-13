@@ -2,6 +2,7 @@
 import hashlib
 import json
 from pathlib import Path
+import re
 import tempfile
 import types
 
@@ -115,7 +116,12 @@ def verify_continuity(candidate, predecessor, output_dir=None):
     return report
 
 
-def replay_continuity(directory):
+def replay_continuity(directory, *, expected_manifest_sha256=None):
+    if expected_manifest_sha256 is not None and (
+        not isinstance(expected_manifest_sha256, str)
+        or re.fullmatch(r"[0-9a-f]{64}", expected_manifest_sha256) is None
+    ):
+        raise EvidenceError("Expected manifest digest must be 64 lowercase hexadecimal characters")
     directory = Path(directory)
     if directory.is_symlink() or not directory.is_dir():
         raise EvidenceError("Continuity bundle must be a regular directory")
@@ -124,9 +130,13 @@ def replay_continuity(directory):
         path.is_symlink() or not path.is_file() for path in entries.values()
     ):
         raise EvidenceError("Continuity bundle has missing or unexpected artifacts")
+    manifest_raw = entries.pop("manifest.json").read_bytes()
+    manifest_sha256 = digest(manifest_raw)
+    if expected_manifest_sha256 is not None and manifest_sha256 != expected_manifest_sha256:
+        raise EvidenceError("Continuity manifest does not match the expected digest")
     artifacts = {name: path.read_bytes() for name, path in entries.items()}
     try:
-        manifest = json.loads(artifacts.pop("manifest.json"))
+        manifest = json.loads(manifest_raw)
         stored = json.loads(artifacts["report.json"])
     except (ValueError, UnicodeError) as error:
         raise EvidenceError("Invalid continuity manifest or report JSON") from error
@@ -134,4 +144,5 @@ def replay_continuity(directory):
         raise EvidenceError("Continuity manifest digest mismatch")
     sources = {name: artifacts[name] for name in BINDINGS}
     validate_report(stored, sources)
-    return run_captured(sources)
+    report = run_captured(sources)
+    return {**report, "manifest_sha256": manifest_sha256}
