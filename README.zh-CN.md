@@ -247,6 +247,8 @@ ID、指纹和过滤后的回执，不保存令牌、URL 或正文。目前是�
 
 可重放的记录会显示 `python3 -m phoenix replay RUN_ID` 命令。在本仓库最新检出目录
 运行，即可用当前运行时复查归档代码。[重放指引与边界](docs/maintenance/2026-11-19-notebook-replay.md)。
+本地和 Docker 重放均可加 `--expect-manifest-sha256 DIGEST`，要求归档清单与可信副本的指纹完全一致。
+[固定公开归档的清单指纹](docs/setup.md#pin-a-published-replay)。
 
 详见[浏览器测试安装说明](docs/setup.md#notebook-browser-checks)与 [2026-10-22 检查及重建记录](docs/maintenance/2026-10-22-notebook-browser-checks.md)。
 

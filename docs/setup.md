@@ -205,6 +205,23 @@ observations must match. Docker remains optional; runtime failures exit 2 withou
 host fallback. See the [archive profile](maintenance/2026-10-29-retention-archive.md)
 and [container replay checks](maintenance/2026-10-30-retention-container.md).
 
+### Pin a published replay
+
+Record the SHA-256 of `docs/evidence/RUN_ID/manifest.json` from a trusted
+checkout with `LC_ALL=C shasum -a 256 docs/evidence/RUN_ID/manifest.json`.
+Pass the first field, exactly 64 lowercase hexadecimal characters, to replay:
+
+```sh
+python3 -m phoenix replay RUN_ID --expect-manifest-sha256 DIGEST
+```
+
+Local and Docker replay exit 2 on a mismatch before reading the report or
+source bytes. A match still requires verification of the ledger, artifact
+hashes and report bindings. A completed pinned replay includes
+`manifest_sha256` in its fresh output. Treat the recorded digest as a
+statement of which exact manifest to use and select a trusted archive.
+[Verification record](maintenance/2026-12-14-replay-manifest-pin.md).
+
 ## V2-to-v2 policy and data continuity
 
 Choose trusted candidate and predecessor files that both implement contract 002:

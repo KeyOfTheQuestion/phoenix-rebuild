@@ -82,8 +82,8 @@ class RetentionContainerTests(unittest.TestCase):
         self.assertEqual(before, {p.name: p.read_bytes() for p in (self.root / "docs/evidence" / self.row["id"]).iterdir()})
 
     def test_changed_archive_after_validation_cannot_replace_staged_helpers(self):
-        def checked_then_changed(site, run_id):
-            checked = verified_run(site, run_id)
+        def checked_then_changed(site, run_id, **kwargs):
+            checked = verified_run(site, run_id, **kwargs)
             for name in ("server.py", "verifier.py", "baseline.py", "retention.py", "records.py", "audit.py", "contract.md"):
                 (self.root / "docs/evidence" / run_id / name).write_bytes(b"raise RuntimeError('unchecked source')\n")
             return checked

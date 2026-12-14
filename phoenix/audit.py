@@ -46,7 +46,7 @@ def read_ledger(site):
     return ledger
 
 
-def inspect_bundle(directory, summary):
+def inspect_bundle(directory, summary, *, expected_manifest_sha256=None):
     """Return checked bytes, so replay need not reopen mutable source files."""
     directory = Path(directory)
     if directory.is_symlink() or not directory.is_dir():
@@ -61,7 +61,10 @@ def inspect_bundle(directory, summary):
         return path.read_bytes()
 
     try:
-        manifest = json.loads(read_artifact("manifest.json"))
+        manifest_raw = read_artifact("manifest.json")
+        if expected_manifest_sha256 is not None and hashlib.sha256(manifest_raw).hexdigest() != expected_manifest_sha256:
+            raise EvidenceError("Archive manifest does not match the expected digest")
+        manifest = json.loads(manifest_raw)
         if not isinstance(manifest, dict):
             raise EvidenceError("Manifest must be an object")
         if not {"server.py", "contract.md", "report.json"} <= set(manifest):
@@ -168,13 +171,18 @@ def inspect_bundle(directory, summary):
     return report, artifacts
 
 
-def verified_run(site, run_id):
+def verified_run(site, run_id, *, expected_manifest_sha256=None):
+    if expected_manifest_sha256 is not None and (
+        not isinstance(expected_manifest_sha256, str)
+        or re.fullmatch(r"[0-9a-f]{64}", expected_manifest_sha256) is None
+    ):
+        raise EvidenceError("Expected manifest digest must be 64 lowercase hexadecimal characters")
     if not valid_run_id(run_id):
         raise EvidenceError("run_id must be a published record id")
     row = next((r for r in read_ledger(site) if r["id"] == run_id), None)
     if row is None:
         raise EvidenceError("Run is not present in the public ledger: " + run_id)
-    return inspect_bundle(Path(site) / "evidence" / run_id, row)
+    return inspect_bundle(Path(site) / "evidence" / run_id, row, expected_manifest_sha256=expected_manifest_sha256)
 
 
 def audit(site):

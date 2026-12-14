@@ -9,6 +9,7 @@
 - [x] Static bilingual notebook with inspectable evidence.
 - [x] Re-run an archived candidate using its archived verifier.
 - [x] Check the complete evidence bundle before replaying archived code, and execute the verified bytes without changing the archive (2026-10-21; [repair and checks](maintenance/2026-10-21-replay-integrity.md)).
+- [x] Pin the exact manifest of a published run for local or Docker replay (2026-12-14, [verification record](maintenance/2026-12-14-replay-manifest-pin.md)).
 
 ## Next bounded improvements (one meaningful change per iteration)
 

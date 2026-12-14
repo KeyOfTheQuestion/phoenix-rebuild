@@ -662,3 +662,12 @@ the observed digest in the fresh result. A previously trusted digest can
 distinguish otherwise valid bundles, including a JSON reformat. The replay
 still runs trusted local copies under normal user permissions.
 [Verification record](maintenance/2026-12-13-continuity-manifest-pin.md).
+
+## Bind published replay to manifest bytes · 2026-12-14
+
+`replay RUN_ID` can require a previously recorded manifest digest in both
+local and Docker modes. The validator hashes the captured manifest before
+reading payloads and then checks those same manifest bytes against the
+complete archive and ledger. A completed pinned replay records the verified
+digest in its fresh output. Existing archived reports retain their bytes.
+[Verification record](maintenance/2026-12-14-replay-manifest-pin.md).

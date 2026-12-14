@@ -28,11 +28,11 @@ class ReplayIntegrityTests(unittest.TestCase):
                         ignore=shutil.ignore_patterns("__pycache__"))
         (self.site / "runs.json").write_text(json.dumps([self.row]))
 
-    def replay(self, run_id=None, container=False):
+    def replay(self, run_id=None, container=False, flags=()):
         output, errors = io.StringIO(), io.StringIO()
         with patch.object(cli, "ROOT", self.root), patch.object(
             sys, "argv", ["phoenix", "replay", run_id if run_id is not None else self.row["id"]]
-            + (["--container"] if container else [])
+            + (["--container"] if container else []) + list(flags)
         ), contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
             result = cli.main()
         return result, output.getvalue(), errors.getvalue()
@@ -59,13 +59,15 @@ class ReplayIntegrityTests(unittest.TestCase):
     def test_container_replay_passes_verified_archive_bytes_without_host_execution(self):
         marker = self.consistent_verifier_with_host_marker()
         archived, artifacts = verified_run(self.site, self.row["id"])
+        pin = hashlib.sha256((self.directory / "manifest.json").read_bytes()).hexdigest()
         with patch("phoenix.container.evaluate_snapshot_in_container", return_value={"status": "passed"}) as run:
-            result, output, errors = self.replay(container=True)
+            result, output, errors = self.replay(container=True, flags=("--expect-manifest-sha256", pin))
         self.assertEqual(result, 0, errors)
         self.assertFalse(marker.exists())
         run.assert_called_once_with(artifacts["server.py"], artifacts["verifier.py"],
                                     predecessor_source=artifacts["predecessor.py"], timeout=90)
         replay = json.loads(output)
+        self.assertEqual(replay["manifest_sha256"], pin)
         self.assertEqual(replay["replay_run_id"], self.row["id"])
         self.assertEqual(replay["replay_source"], "verified-archive-bytes")
         self.assertEqual(replay["contract_sha256"], archived["contract_sha256"])
@@ -80,9 +82,10 @@ class ReplayIntegrityTests(unittest.TestCase):
         self.assertFalse(marker.exists())
 
     def test_container_replay_refuses_modified_evidence_before_calling_the_runtime(self):
+        pin = hashlib.sha256((self.directory / "manifest.json").read_bytes()).hexdigest()
         (self.directory / "server.py").write_text("# changed after publication\n")
         with patch("phoenix.container.evaluate_snapshot_in_container") as run:
-            result, _, errors = self.replay(container=True)
+            result, _, errors = self.replay(container=True, flags=("--expect-manifest-sha256", pin))
         self.assertEqual(result, 2)
         self.assertIn("digest mismatch", errors)
         run.assert_not_called()
@@ -105,8 +108,8 @@ class ReplayIntegrityTests(unittest.TestCase):
     def test_container_replay_keeps_verified_bytes_when_disk_files_change_after_validation(self):
         _, artifacts = verified_run(self.site, self.row["id"])
 
-        def inspect_then_change(site, run_id):
-            result = verified_run(site, run_id)
+        def inspect_then_change(site, run_id, **kwargs):
+            result = verified_run(site, run_id, **kwargs)
             (self.directory / "verifier.py").write_text("raise RuntimeError('changed after audit')\n")
             (self.directory / "server.py").write_text("raise RuntimeError('changed after audit')\n")
             return result
@@ -120,9 +123,33 @@ class ReplayIntegrityTests(unittest.TestCase):
 
     def test_valid_archive_replays_without_writing_into_evidence(self):
         before = {p.name: p.read_bytes() for p in self.directory.iterdir()}
-        result, output, errors = self.replay()
+        pin = hashlib.sha256(before["manifest.json"]).hexdigest()
+        result, output, errors = self.replay(flags=("--expect-manifest-sha256", pin))
         self.assert_executed_checked_candidate(result, output, errors, before["server.py"])
+        self.assertEqual(json.loads(output)["manifest_sha256"], pin)
         self.assertEqual(before, {p.name: p.read_bytes() for p in self.directory.iterdir()})
+
+    def test_pinned_replay_refuses_reformatted_manifest_before_payload_or_container(self):
+        path = self.directory / "manifest.json"
+        pin = hashlib.sha256(path.read_bytes()).hexdigest()
+        changed = json.dumps(json.loads(path.read_bytes())).encode()
+        path.write_bytes(changed)
+        verified_run(self.site, self.row["id"])
+        with patch.object(Path, "read_bytes", autospec=True, return_value=changed) as read, \
+                patch("phoenix.container.evaluate_snapshot_in_container") as run:
+            result, output, errors = self.replay(container=True, flags=("--expect-manifest-sha256", pin))
+        self.assertEqual(result, 2)
+        self.assertEqual(output, "")
+        self.assertIn("expected digest", errors)
+        read.assert_called_once_with(path)
+        run.assert_not_called()
+
+    def test_pinned_replay_refuses_invalid_digest_before_reading_ledger(self):
+        with patch("phoenix.audit.read_ledger", side_effect=AssertionError("Ledger opened")):
+            result, output, errors = self.replay(flags=("--expect-manifest-sha256", "A" * 64))
+        self.assertEqual(result, 2)
+        self.assertEqual(output, "")
+        self.assertIn("64 lowercase", errors)
 
     def assert_executed_checked_candidate(self, result, output, errors, source):
         # A historical pass describes its original runtime. Replay may discover
@@ -215,8 +242,8 @@ class ReplayIntegrityTests(unittest.TestCase):
 
     def test_replay_uses_verified_snapshot_if_disk_files_change_after_inspection(self):
         source = (self.directory / "server.py").read_bytes()
-        def inspect_then_change(site, run_id):
-            result = verified_run(site, run_id)
+        def inspect_then_change(site, run_id, **kwargs):
+            result = verified_run(site, run_id, **kwargs)
             (self.directory / "verifier.py").write_text("raise RuntimeError('changed after audit')\n")
             (self.directory / "server.py").write_text("raise RuntimeError('changed after audit')\n")
             return result

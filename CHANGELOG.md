@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-14 · Pin a published reconstruction replay
+
+- Local and Docker `replay` accept `--expect-manifest-sha256` and record the verified digest in pinned results. [Verification record](docs/maintenance/2026-12-14-replay-manifest-pin.md).
+
 ## 2026-12-13 · Pin a continuity replay bundle
 
 - `replay-continuity` accepts `--expect-manifest-sha256` and reports the captured manifest fingerprint. [Verification record](docs/maintenance/2026-12-13-continuity-manifest-pin.md).

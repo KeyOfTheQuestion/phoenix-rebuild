@@ -94,8 +94,8 @@ class RetentionArchiveTests(unittest.TestCase):
         self.assertTrue(any("Report digest mismatch" in error for error in audit(self.site)))
 
     def test_replay_keeps_checked_bytes_when_archive_files_change_after_validation(self):
-        def check_then_change(site, run_id):
-            checked = verified_run(site, run_id)
+        def check_then_change(site, run_id, **kwargs):
+            checked = verified_run(site, run_id, **kwargs)
             for name in ("baseline.py", "retention.py", "server.py"):
                 (self.directory / name).write_text("raise RuntimeError('reopened an unchecked path')\n")
             return checked

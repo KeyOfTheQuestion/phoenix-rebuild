@@ -3,7 +3,7 @@ const zh = {
   recordFilters:'筛选实验记录',outcomeFilter:'按结果筛选',allOutcomes:'全部结果',
   contractFilter:'按契约筛选',allContracts:'全部契约',contract001:'契约 001',contract002:'契约 002',
   passedOutcome:'通过',failedOutcome:'验收未通过',generationFailedOutcome:'生成失败',verificationErrorOutcome:'验收环境错误',
-  maintenanceNote:'2026-12-13 数据交接复验可要求清单指纹完全匹配。本次 AI 重建通过 32/32，v2 数据交接及固定指纹复验均通过 8/8。<a href="?run=20261213T023318Z-604039">查看重建证据 ↗</a>',
+  maintenanceNote:'2026-12-14 公开重建归档的复验可要求清单指纹完全匹配。本次 AI 重建和固定指纹复验均通过 32/32，v2 数据交接通过 8/8。<a href="?run=20261214T023502Z-ab0009">查看重建证据 ↗</a>',
   navNotebook:'实验记录',navContract:'公开规格',eyebrow:'一场公开的软件实验 · 编号 001',
   headline:'同一份规格。<br><em>重新诞生。</em>',intro:'保留规格，从没有实现代码的新目录开始，让 AI 再造一次后端。然后验证：原来的数据，还能不能用。',
   inspect:'查看验收证据',run:'复制复现命令 ⌘',footnote:'每次尝试都会留下记录。失败的重建，同样公开。',

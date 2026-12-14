@@ -79,6 +79,7 @@ def main():
     commands.add_parser("audit", help="Check published evidence hashes and ledger consistency")
     replay = commands.add_parser("replay", help="Re-run a trusted published candidate with its archived verifier")
     replay.add_argument("run_id")
+    replay.add_argument("--expect-manifest-sha256", help="Require the exact manifest SHA-256 before replay")
     replay.add_argument("--container", action="store_true", help="Run the verified archive inside Docker without loading its verifier on the host")
     replay.add_argument("--timeout", type=int, default=90, help="Container execution deadline, 1..300 seconds; used only with --container")
     matrix = commands.add_parser("replay-matrix", help="Replay one verified archive in 1..4 installed Python runtimes; POSIX only; no model call")
@@ -239,7 +240,8 @@ def main():
         from pathlib import Path
         from .audit import EvidenceError, verified_run
         try:
-            archived, artifacts = verified_run(ROOT / "docs", args.run_id)
+            archived, artifacts = verified_run(ROOT / "docs", args.run_id,
+                                              expected_manifest_sha256=args.expect_manifest_sha256)
             if archived["status"] == "generation-failed":
                 raise EvidenceError("Generation failed; there is no executable candidate to replay")
             if "verifier.py" not in artifacts:
@@ -247,11 +249,12 @@ def main():
         except EvidenceError as error:
             print("Replay refused: " + str(error), file=sys.stderr)
             return 2
+        replay_pin = {"manifest_sha256": args.expect_manifest_sha256} if args.expect_manifest_sha256 is not None else {}
         if archived.get("verifier_profile") in ("retention-composed-v1", "retention-ai-v1") and not args.container:
             from .retention_archive import replay_frozen_retention
             report = replay_frozen_retention(artifacts)
             report["execution_runtime"] = runtime_identity()
-            report.update(replay_run_id=args.run_id, replay_source="verified-archive-bytes")
+            report.update(replay_run_id=args.run_id, replay_source="verified-archive-bytes", **replay_pin)
             print(json.dumps(report, indent=2))
             return 0 if report["status"] == "passed" else 1
         if args.container:
@@ -270,7 +273,7 @@ def main():
                 print("Replay refused: " + str(error), file=sys.stderr)
                 return 2
             report.update(replay_run_id=args.run_id, replay_source="verified-archive-bytes",
-                          contract_sha256=archived["contract_sha256"])
+                          contract_sha256=archived["contract_sha256"], **replay_pin)
             print(json.dumps(report, indent=2))
             return 0 if report["status"] == "passed" else 1
         # Execute precisely the verified bytes, without importing stale bytecode
@@ -288,6 +291,7 @@ def main():
                 kwargs["predecessor"] = predecessor
             report = module.evaluate(candidate, **kwargs)
         report["execution_runtime"] = runtime_identity()
+        report.update(replay_pin)
         print(json.dumps(report, indent=2))
         return 0 if report["status"] == "passed" else 1
 
