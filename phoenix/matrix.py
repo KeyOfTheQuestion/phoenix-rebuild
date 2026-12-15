@@ -93,7 +93,7 @@ def _execute(executable, directory, timeout):
     return ("process-exit" if process.returncode else None), output, errors
 
 
-def replay_matrix(site, run_id, interpreters, timeout=90):
+def replay_matrix(site, run_id, interpreters, timeout=90, *, expected_manifest_sha256=None):
     """Audit once, stage the same captured bytes per runtime; never call a model."""
     if os.name != "posix":
         raise EvidenceError("Runtime matrix requires POSIX process-group cleanup")
@@ -103,7 +103,7 @@ def replay_matrix(site, run_id, interpreters, timeout=90):
     if type(timeout) is not int or not 1 <= timeout <= 300:
         raise EvidenceError("Each runtime timeout must be an integer from 1 to 300 seconds")
     from .audit import verified_run
-    archived, artifacts = verified_run(site, run_id)
+    archived, artifacts = verified_run(site, run_id, expected_manifest_sha256=expected_manifest_sha256)
     if archived["status"] == "generation-failed" or "verifier.py" not in artifacts:
         raise EvidenceError("This record has no executable candidate or archived verifier")
     names = {"server.py", "verifier.py", "contract.md"}
@@ -119,6 +119,8 @@ def replay_matrix(site, run_id, interpreters, timeout=90):
               "matrix_worker_sha256": hashlib.sha256(WORKER.encode("utf-8")).hexdigest(),
               "source_sha256": {name: hashlib.sha256(raw).hexdigest() for name, raw in sorted(sources.items())},
               "results": []}
+    if expected_manifest_sha256 is not None:
+        matrix["manifest_sha256"] = expected_manifest_sha256
     for index, requested in enumerate(interpreters, 1):
         result = {"runtime_index": index, "status": "runtime-error"}
         executable = shutil.which(requested)

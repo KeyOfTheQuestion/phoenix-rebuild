@@ -126,6 +126,9 @@ python3 -m phoenix replay-continuity path/to/new-continuity-bundle
 python3 -m phoenix replay-matrix 记录编号 --python python3.9 --python python3.14 --timeout 30
 ```
 
+可加 `--expect-manifest-sha256 DIGEST`，要求矩阵中的所有运行时复验同一份可信清单。
+[固定多运行时复验的清单指纹](docs/setup.md#pin-a-runtime-matrix)。
+
 命令只审计一次，再把同一份已捕获字节交给各运行时。可明确指定 1..4 个解释器，每个限时 1..300 秒；超时会清理本次进程组。输出各自的实际版本和新验收报告，保留失败，不安装 Python、不调用模型，也不新增公开尝试记录。退出码 0 表示全部运行通过，1 表示验收失败，2 表示拒绝执行或运行时／报告错误；解释器缺失时不自动替换。这仍是本地执行可信代码，不是恶意代码沙箱，也不代表完整版本覆盖。详见[矩阵复验及反向验证](docs/maintenance/2026-11-03-runtime-matrix.md)。
 
 

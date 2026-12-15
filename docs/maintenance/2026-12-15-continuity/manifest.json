@@ -1,0 +1,8 @@
+{
+  "baseline.py": "494d66e9c3e66b33596ebb0ba55e68d3db32347bc1e658c3bc1f0a87f3ebe0b1",
+  "contract.md": "8585891ec40f537a09ee306442845532c19d22122182b21f0f6041b2288bb374",
+  "predecessor.py": "d7efaf2fb99d12e0aacee8715c61b25642716387eca9fb9e4b271debec2bc94b",
+  "report.json": "12dd61d45ad24f5fd27082fdb6fb739de35acc10b5b8b0d51d2c19d6bc776db8",
+  "server.py": "6147d3299cb9b4a809feb5462b8d1b6ff1cd0701d7cd0fe5119798e28947fc1e",
+  "verifier.py": "04ea41766fa1b1339697ea7fab1a721905b1b91b1f1de98da342c43424c36c5c"
+}

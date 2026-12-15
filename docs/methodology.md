@@ -671,3 +671,11 @@ reading payloads and then checks those same manifest bytes against the
 complete archive and ledger. A completed pinned replay records the verified
 digest in its fresh output. Existing archived reports retain their bytes.
 [Verification record](maintenance/2026-12-14-replay-manifest-pin.md).
+
+## Bind runtime matrix replay to manifest bytes · 2026-12-15
+
+The matrix accepts the same optional manifest digest as published replay. It
+checks exact manifest bytes once before resolving interpreters and stages a
+fresh copy of the same verified inputs for each invocation. The matrix
+result binds all observations to the verified manifest digest when supplied.
+[Verification record](maintenance/2026-12-15-matrix-manifest-pin.md).

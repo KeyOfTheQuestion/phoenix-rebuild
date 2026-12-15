@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-15 · Pin a runtime matrix replay
+
+- `replay-matrix` accepts `--expect-manifest-sha256` and records the verified digest once for all runtime results. [Verification record](docs/maintenance/2026-12-15-matrix-manifest-pin.md).
+
 ## 2026-12-14 · Pin a published reconstruction replay
 
 - Local and Docker `replay` accept `--expect-manifest-sha256` and record the verified digest in pinned results. [Verification record](docs/maintenance/2026-12-14-replay-manifest-pin.md).

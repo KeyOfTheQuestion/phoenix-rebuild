@@ -99,6 +99,23 @@ model attempt, and exits 2. This means no acceptance verdict, rather than a fail
 contract check. The notebook displays that distinction. Preflight refusal before
 generation creates no reconstruction record. Default generation stays local.
 
+### Pin a runtime matrix
+
+Record the manifest digest from a trusted checkout using
+`LC_ALL=C shasum -a 256 docs/evidence/RUN_ID/manifest.json`. Supply the first
+field to the matrix command:
+
+```sh
+python3 -m phoenix replay-matrix RUN_ID --python python3.9 --python python3.14 \
+  --expect-manifest-sha256 DIGEST
+```
+
+A malformed digest or a mismatch exits 2 before any interpreter lookup or
+payload read. A matching digest still requires the full ledger and bundle
+checks. Every invocation uses the same verified snapshots, and the fresh
+matrix JSON includes one `manifest_sha256` for the whole matrix.
+[Verification record](maintenance/2026-12-15-matrix-manifest-pin.md).
+
 ## Execution boundary
 
 Optional Docker verification is available with `python3 -m phoenix container-verify`.

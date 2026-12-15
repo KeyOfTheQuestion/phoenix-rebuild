@@ -1,6 +1,7 @@
 """Matrix controls use archived bytes and temporary synthetic runtimes; no model."""
 import contextlib
 import copy
+import hashlib
 import io
 import json
 import os
@@ -34,9 +35,9 @@ class RuntimeMatrixTests(unittest.TestCase):
         (self.root / "docs/runs.json").write_text(json.dumps([self.row, self.retention, self.legacy]))
         self.original, self.artifacts = verified_run(self.root / "docs", self.row["id"])
 
-    def invoke(self, interpreters=None, timeout=15, row=None):
+    def invoke(self, interpreters=None, timeout=15, row=None, flags=()):
         output, errors = io.StringIO(), io.StringIO()
-        args = ["phoenix", "replay-matrix", (row or self.row)["id"], "--timeout", str(timeout)]
+        args = ["phoenix", "replay-matrix", (row or self.row)["id"], "--timeout", str(timeout), *flags]
         for interpreter in interpreters or [sys.executable]:
             args += ["--python", str(interpreter)]
         with patch.object(cli, "ROOT", self.root), patch.object(sys, "argv", args), \
@@ -79,15 +80,38 @@ class RuntimeMatrixTests(unittest.TestCase):
                 self.assertEqual(json.loads(output)["results"][0]["report"]["passed"], count)
 
     def test_source_changes_after_audit_cannot_replace_matrix_inputs(self):
-        def checked_then_changed(site, run_id):
-            checked = verified_run(site, run_id)
+        manifest = self.root / "docs/evidence" / self.row["id"] / "manifest.json"
+        pin = hashlib.sha256(manifest.read_bytes()).hexdigest()
+
+        def checked_then_changed(site, run_id, **kwargs):
+            checked = verified_run(site, run_id, **kwargs)
             for name in ("server.py", "verifier.py", "predecessor.py"):
                 (self.root / "docs/evidence" / run_id / name).write_text("raise RuntimeError('unchecked bytes')\n")
             return checked
         with patch("phoenix.audit.verified_run", side_effect=checked_then_changed):
-            code, output, errors = self.invoke()
+            code, output, errors = self.invoke([sys.executable, sys.executable],
+                                               flags=("--expect-manifest-sha256", pin))
         self.assertEqual(code, 0, errors)
-        self.assertEqual(json.loads(output)["results"][0]["report"]["candidate_sha256"], self.original["candidate_sha256"])
+        matrix = json.loads(output)
+        self.assertEqual(matrix["manifest_sha256"], pin)
+        self.assertEqual(matrix["total"], 2)
+        for result in matrix["results"]:
+            self.assertEqual(result["report"]["candidate_sha256"], self.original["candidate_sha256"])
+
+    def test_manifest_pin_refuses_equivalent_reformat_before_reading_payloads_or_resolving_runtime(self):
+        manifest = self.root / "docs/evidence" / self.row["id"] / "manifest.json"
+        pin = hashlib.sha256(manifest.read_bytes()).hexdigest()
+        reformatted = json.dumps(json.loads(manifest.read_bytes())).encode()
+        manifest.write_bytes(reformatted)
+        verified_run(self.root / "docs", self.row["id"])
+        with patch.object(Path, "read_bytes", autospec=True, return_value=reformatted) as read, \
+                patch("phoenix.matrix.shutil.which") as resolve:
+            code, output, errors = self.invoke(flags=("--expect-manifest-sha256", pin))
+        self.assertEqual(code, 2)
+        self.assertEqual(output, "")
+        self.assertIn("expected digest", errors)
+        read.assert_called_once_with(manifest)
+        resolve.assert_not_called()
 
     def test_tampering_refuses_before_any_runtime_starts(self):
         marker = self.root / "must-not-start"

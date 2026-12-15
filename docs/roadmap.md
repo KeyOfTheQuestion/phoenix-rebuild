@@ -100,6 +100,8 @@
    Daily instructions prefer an already-installed Python 3.9. `replay-matrix` now
    checks the same verified archive in 1..4 explicitly installed POSIX runtimes,
    retaining all results with deadlines and no fallback ([verification](maintenance/2026-11-03-runtime-matrix.md)).
+   [Matrix manifest pin 2026-12-15](maintenance/2026-12-15-matrix-manifest-pin.md)
+   binds every runtime observation to the same verified archive manifest.
    An exhaustive compatibility matrix is not claimed. The [October 30 failure](maintenance/2026-10-30-retention-container.md#cross-runtime-failure-discovered-by-ci)
    demonstrates why a 19/19 pass on Python 3.14 is insufficient to establish
    Python 3.9 compatibility. Preserve both runtime observations and candidate bytes.

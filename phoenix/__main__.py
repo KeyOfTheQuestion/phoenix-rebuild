@@ -84,6 +84,7 @@ def main():
     replay.add_argument("--timeout", type=int, default=90, help="Container execution deadline, 1..300 seconds; used only with --container")
     matrix = commands.add_parser("replay-matrix", help="Replay one verified archive in 1..4 installed Python runtimes; POSIX only; no model call")
     matrix.add_argument("run_id")
+    matrix.add_argument("--expect-manifest-sha256", help="Require the exact manifest SHA-256 before replay")
     matrix.add_argument("--python", dest="interpreters", action="append", required=True, help="Installed Python executable; repeat up to four times")
     matrix.add_argument("--timeout", type=int, default=90, help="Deadline per runtime, 1..300 seconds; default 90")
     args = parser.parse_args()
@@ -171,7 +172,8 @@ def main():
         from .matrix import replay_matrix
         from .audit import EvidenceError
         try:
-            report = replay_matrix(ROOT / "docs", args.run_id, args.interpreters, args.timeout)
+            report = replay_matrix(ROOT / "docs", args.run_id, args.interpreters, args.timeout,
+                                   expected_manifest_sha256=args.expect_manifest_sha256)
         except EvidenceError as error:
             print("Runtime matrix refused: " + str(error), file=sys.stderr)
             return 2

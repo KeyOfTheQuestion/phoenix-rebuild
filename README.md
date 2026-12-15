@@ -150,6 +150,9 @@ To compare the same frozen archive across installed Python runtimes on POSIX:
 python3 -m phoenix replay-matrix RUN_ID --python python3.9 --python python3.14 --timeout 30
 ```
 
+Add `--expect-manifest-sha256 DIGEST` to require the same trusted manifest
+for every runtime in the matrix. [Pin a runtime matrix](docs/setup.md#pin-a-runtime-matrix).
+
 The command audits once and supplies identical captured bytes to each runtime. It supports 1..4 explicit executables, a 1..300-second deadline per runtime and process-group cleanup on timeout. It returns each measured runtime and fresh acceptance report, preserves failures, and never installs Python, calls a model or publishes another ledger entry. Exit 0 means every invocation passed, 1 means acceptance failed, and 2 means refusal or a runtime/report error. Missing executables have no fallback. This is local trusted-code execution, not a hostile-code sandbox or an exhaustive compatibility claim. See the [matrix verification and negative control](docs/maintenance/2026-11-03-runtime-matrix.md).
 
 ## Run the webhook inbox
